@@ -2,10 +2,19 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
+ifeq ($(CONFIG_USE_APK),y)
+LIGHTHOST_PKG_RELEASE?=89
+PKG_RELEASE:=$(LIGHTHOST_PKG_RELEASE)
+LIGHTHOST_TARGET_DEPENDS:=@(x86_64||aarch64)
+LIGHTHOST_RUNTIME_DEPENDS:=+ca-bundle +curl +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils +libgcc1
+else
 PKG_RELEASE:=88
+LIGHTHOST_TARGET_DEPENDS:=@TARGET_x86_64
+LIGHTHOST_RUNTIME_DEPENDS:=+ca-bundle +curl +coreutils-base64 +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils
 PKG_SOURCE:=lighthost-$(PKG_VERSION)-r88-x86_64.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r88/
 PKG_HASH:=65662e0d5f8064e4bee5cfe85938b67a26a9cf78b8e7919606055c84f561d698
+endif
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 PKG_MAINTAINER:=LinkEase <support@linkease.com>
 PKG_LICENSE:=UNLICENSED
@@ -13,7 +22,19 @@ PKG_BUILD_PARALLEL:=1
 
 include $(INCLUDE_DIR)/package.mk
 
-# Keep the already-stripped, SHA-bound Release binary bytes unchanged.
+ifeq ($(CONFIG_USE_APK),y)
+LIGHTHOST_GO:=$(LIGHTHOST_GO_ROOT)/bin/go
+LIGHTHOST_GO_CACHE:=$(TMP_DIR)/go-build-lighthost-$(PKG_VERSION)-$(ARCH)
+ifeq ($(ARCH),x86_64)
+LIGHTHOST_GOARCH:=amd64
+else ifeq ($(ARCH),aarch64)
+LIGHTHOST_GOARCH:=arm64
+else
+LIGHTHOST_GOARCH:=unsupported
+endif
+endif
+
+# Keep the pinned IPK binary and the Go-stripped APK binary unchanged.
 RSTRIP:=:
 STRIP:=:
 
@@ -22,7 +43,7 @@ define Package/lighthost
   CATEGORY:=Administration
   TITLE:=LightHost control plane
   URL:=https://github.com/linkease/linkease-lighthost
-  DEPENDS:=@TARGET_x86_64 +ca-bundle +curl +coreutils-base64 +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils
+  DEPENDS:=$(LIGHTHOST_TARGET_DEPENDS) $(LIGHTHOST_RUNTIME_DEPENDS)
 endef
 
 define Package/lighthost/description
@@ -68,15 +89,50 @@ fi
 exit 0
 endef
 
-# Assets were compiled from the frozen source listed in BUILD-INFO.json.
-# Consumers only verify/repackage the pinned x86_64 musl input.
+# IPK consumes the pinned x86_64 payload; APK rebuilds from vendored source.
+ifeq ($(CONFIG_USE_APK),y)
+define Build/Prepare
+	test "$(LIGHTHOST_GOARCH)" != unsupported
+	test -f "$(LIGHTHOST_SOURCE_ROOT)/backend/go.mod"
+	test -d "$(LIGHTHOST_SOURCE_ROOT)/backend/vendor"
+	$(INSTALL_DIR) $(PKG_BUILD_DIR)/backend
+	$(CP) $(LIGHTHOST_SOURCE_ROOT)/backend/. $(PKG_BUILD_DIR)/backend/
+	python3 "$(LIGHTHOST_SOURCE_ROOT)/scripts/release/go-dependency-notices.py" \
+		--vendor "$(PKG_BUILD_DIR)/backend/vendor" --output "$(PKG_BUILD_DIR)/go-dependency-notices"
+endef
+endif
+
 define Build/Configure
 endef
 
+ifeq ($(CONFIG_USE_APK),y)
+define Build/Compile
+	test -x "$(LIGHTHOST_GO)"
+	$(INSTALL_DIR) $(PKG_BUILD_DIR)/bin $(LIGHTHOST_GO_CACHE)
+	cd $(PKG_BUILD_DIR)/backend && \
+		PATH="$(STAGING_DIR_HOST)/bin:$$$$PATH" \
+		GOOS=linux GOARCH=$(LIGHTHOST_GOARCH) GOAMD64=v1 \
+		GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOFLAGS=-mod=vendor \
+		GOCACHE="$(LIGHTHOST_GO_CACHE)" CGO_ENABLED=1 \
+		CC="$(TARGET_CC)" CXX="$(TARGET_CXX)" \
+		CGO_CFLAGS="$(TARGET_CFLAGS)" CGO_CPPFLAGS="$(TARGET_CPPFLAGS)" \
+		CGO_CXXFLAGS="$(TARGET_CXXFLAGS)" CGO_LDFLAGS="$(TARGET_LDFLAGS)" \
+		"$(LIGHTHOST_GO)" build -buildvcs=false -trimpath \
+			-ldflags "-s -w -X main.releaseID=$(PKG_VERSION)-r$(PKG_RELEASE)" \
+			-o $(PKG_BUILD_DIR)/bin/lighthost ./cmd/lighthost
+	cd $(PKG_BUILD_DIR)/backend && \
+		GOOS=linux GOARCH=$(LIGHTHOST_GOARCH) GOAMD64=v1 \
+		GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOFLAGS=-mod=vendor \
+		GOCACHE="$(LIGHTHOST_GO_CACHE)" CGO_ENABLED=0 \
+		"$(LIGHTHOST_GO)" build -buildvcs=false -trimpath -ldflags "-s -w" \
+			-o $(PKG_BUILD_DIR)/bin/lighthost-vm-pilot-policy ./cmd/lighthost-vm-pilot-policy
+endef
+else
 define Build/Compile
 	test "$(ARCH)" = x86_64
 	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
 endef
+endif
 
 define Package/lighthost/install
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/bin $(1)/usr/share/lighthost \
@@ -85,6 +141,7 @@ define Package/lighthost/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/lighthost-vm-pilot-policy $(1)/usr/bin/lighthost-vm-pilot-policy
 	$(INSTALL_BIN) ./files/lighthost-vm-pilot-policy $(1)/usr/sbin/lighthost-vm-pilot-policy
 	$(INSTALL_BIN) ./files/lighthost.init $(1)/etc/init.d/lighthost
+	$(if $(CONFIG_USE_APK),patch -d $(1)/etc/init.d -p1 < ./files/lighthost-apk-init.patch)
 	$(INSTALL_BIN) ./files/lighthost-ready $(1)/usr/bin/lighthost-ready
 	$(INSTALL_BIN) ./files/lighthost-diagnostics $(1)/usr/sbin/lighthost-diagnostics
 	$(INSTALL_BIN) ./files/lighthost-purge $(1)/usr/sbin/lighthost-purge
@@ -94,10 +151,11 @@ define Package/lighthost/install
 	chmod 0750 $(1)/etc/lighthost/usb
 	$(INSTALL_CONF) ./files/usb-allowlist.json $(1)/etc/lighthost/usb/allowlist.json
 	$(INSTALL_DATA) ./files/lighthost-ubus-acl.json $(1)/usr/share/acl.d/lighthost.json
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv
+	$(if $(CONFIG_USE_APK),$(if $(filter aarch64,$(ARCH)),$(INSTALL_DATA) ./files/images.aarch64-2512.lock.tsv $(1)/usr/share/lighthost/images.aarch64-2512.lock.tsv,$(INSTALL_DATA) $(LIGHTHOST_SOURCE_ROOT)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv)
+	$(if $(CONFIG_USE_APK),$(if $(filter x86_64,$(ARCH)),$(INSTALL_DATA) $(LIGHTHOST_SOURCE_ROOT)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv,),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv)
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/licenses
-	$(CP) $(PKG_BUILD_DIR)/licenses/. $(1)/usr/share/lighthost/licenses/
+	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/go-dependency-notices/* $(1)/usr/share/lighthost/licenses/,)
+	$(if $(CONFIG_USE_APK),,$(CP) $(PKG_BUILD_DIR)/licenses/. $(1)/usr/share/lighthost/licenses/)
 	printf '%s\n' '$(PKG_VERSION)-r$(PKG_RELEASE)' > $(1)/usr/share/lighthost/release
 	find $(1) -type d -exec chmod g-s {} +
 endef

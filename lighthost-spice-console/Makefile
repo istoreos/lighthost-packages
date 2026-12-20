@@ -2,7 +2,11 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=lighthost-spice-console
 PKG_VERSION:=0.3.0
+ifeq ($(CONFIG_USE_APK),y)
+PKG_RELEASE:=89
+else
 PKG_RELEASE:=87
+endif
 PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r87-x86_64.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r87/
 PKG_HASH:=d1196189dc0bc46eaa25677ee93d99aacc302c953ceda7f39def3a03e2c0f6db
@@ -19,6 +23,8 @@ define Package/lighthost-spice-console
   TITLE:=LightHost SPICE graphical console
   URL:=https://github.com/linkease/linkease-lighthost
   DEPENDS:=+lighthost
+  $(if $(CONFIG_USE_APK),EXTRA_DEPENDS:=lighthost (>=0.3.0-r89))
+  $(if $(CONFIG_USE_APK),PKGARCH:=all)
 endef
 
 define Package/lighthost-spice-console/description
@@ -30,7 +36,7 @@ define Build/Configure
 endef
 
 define Build/Compile
-	test "$(ARCH)" = x86_64
+	$(if $(CONFIG_USE_APK),,test "$(ARCH)" = x86_64)
 	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
 endef
 

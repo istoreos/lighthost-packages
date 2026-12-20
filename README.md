@@ -21,7 +21,7 @@ The feed currently provides:
 2. `raft`
 3. `cowsql`
 4. `incus` and `incus-agent`
-5. `lighthost` and `lighthost-ui`
+5. `lighthost`, `lighthost-ui`, and `lighthost-spice-console`
 6. `usbredir`, `libaio`, and `lighthost-qemu-firmware`
 7. `lighthost-dhcp-release`
 
@@ -58,6 +58,48 @@ included. Build records and six tested IPKs accompany the inputs in the Release.
 Public build inputs do not establish physical VM/Windows qualification or a
 complete firmware/runtime release. VM stable enablement and device deployment
 require their separate product gates. See [the build record](docs/PUBLIC-BUILD-INPUTS-20261014.md).
+
+## iStoreOS 25 APK candidate
+
+With `CONFIG_USE_APK=y`, `lighthost` compiles the vendored backend source with
+the iStoreOS 25 SDK cross compiler and Go 1.25.14. Set `LIGHTHOST_SOURCE_ROOT`
+to a frozen `linkease-lighthost` tree and `LIGHTHOST_GO_ROOT` to the Go toolchain
+root. `LIGHTHOST_PKG_RELEASE` defaults to `89`; the backend release ID and the
+installed release file use the same `0.3.0-r89` value. The APK build does not
+consume the frozen x86_64 IPK binary. The UI and SPICE console reuse their
+verified static archives, use releases `90` and `89` respectively, and emit
+`noarch` APKs. IPK inputs and versions remain unchanged.
+
+The APK UI requires Core and SPICE Console at `0.3.0-r89` or newer; the
+console requires Core at `0.3.0-r89` or newer. These LightHost versions have
+`-r` in both IPK and APK, unlike dependencies whose IPK versions need the
+conditional `$(if $(CONFIG_USE_APK),r)` form.
+
+Build in an isolated iStoreOS 25 SDK with a matching target architecture:
+
+```sh
+make -C "$sdk/feeds/lighthost/lighthost" TOPDIR="$sdk" \
+  LIGHTHOST_SOURCE_ROOT="$source" \
+  LIGHTHOST_GO_ROOT=/builders/shared/toolchains/go1.25.14 \
+  LIGHTHOST_PKG_RELEASE=89 PKG_SOURCE_DATE_EPOCH="$epoch" \
+  CONFIG_PACKAGE_lighthost=m compile -j1 V=sc
+make -C "$sdk/feeds/lighthost/lighthost-ui" TOPDIR="$sdk" \
+  CONFIG_PACKAGE_lighthost-ui=m compile -j1 V=sc
+make -C "$sdk/feeds/lighthost/lighthost-spice-console" TOPDIR="$sdk" \
+  CONFIG_PACKAGE_lighthost-spice-console=m compile -j1 V=sc
+```
+
+The APK dependency on `libsqlite3` resolves through iStoreOS 25's
+`libsqlite3-0` provider. The Go binary also needs `libgcc1`. The startup token
+uses BusyBox `hexdump`, so the removed `coreutils-base64` split package is not
+needed by APK. The UI installs the current LinkEase app registration and its
+legacy compatibility link.
+
+The ARM64 package includes an empty image catalog until ARM image fingerprints
+are qualified. The current product source marks ARM hosts as unsupported for
+VM readiness, and the iStoreOS 25 ARM64 test host has no Incus package or
+`/dev/kvm`. APK dependency resolution alone does not qualify container or VM
+operation on that host.
 
 ## Build order
 
