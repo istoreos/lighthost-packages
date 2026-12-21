@@ -8,7 +8,7 @@ PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-LIGHTHOST_PKG_RELEASE?=96
+LIGHTHOST_PKG_RELEASE?=97
 LIGHTHOST_INCUS_DEPENDS:=+incus
 LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r3)
 else
@@ -152,7 +152,7 @@ define Package/lighthost/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/lighthost-vm-pilot-policy $(1)/usr/bin/lighthost-vm-pilot-policy
 	$(INSTALL_BIN) ./files/lighthost-vm-pilot-policy $(1)/usr/sbin/lighthost-vm-pilot-policy
 	$(INSTALL_BIN) ./files/lighthost.init $(1)/etc/init.d/lighthost
-	$(if $(CONFIG_USE_APK),patch -d $(1)/etc/init.d -p1 < ./files/lighthost-apk-init.patch)
+	$(if $(CONFIG_USE_APK),patch -d $(1)/etc/init.d -p1 < ./files/lighthost-apk-init.patch && rm -f $(1)/etc/init.d/lighthost.orig)
 	$(if $(filter y-x86_64,$(CONFIG_USE_APK)-$(ARCH)),$(INSTALL_BIN) ./files/lighthost-incus-apk.init $(1)/etc/init.d/lighthost-incus)
 	$(INSTALL_BIN) ./files/lighthost-ready $(1)/usr/bin/lighthost-ready
 	$(INSTALL_BIN) ./files/lighthost-diagnostics $(1)/usr/sbin/lighthost-diagnostics
