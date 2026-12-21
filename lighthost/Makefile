@@ -1,9 +1,19 @@
 include $(TOPDIR)/rules.mk
+ifeq ($(DUMP),1)
+-include $(TOPDIR)/.config
+endif
+LIGHTHOST_ARCH:=$(if $(ARCH),$(ARCH),$(subst ",,$(CONFIG_TARGET_ARCH_PACKAGES)))
 
 PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
+ifeq ($(LIGHTHOST_ARCH),x86_64)
+LIGHTHOST_PKG_RELEASE?=95
+LIGHTHOST_INCUS_DEPENDS:=+incus
+LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r3)
+else
 LIGHTHOST_PKG_RELEASE?=89
+endif
 PKG_RELEASE:=$(LIGHTHOST_PKG_RELEASE)
 LIGHTHOST_TARGET_DEPENDS:=@(x86_64||aarch64)
 LIGHTHOST_RUNTIME_DEPENDS:=+ca-bundle +curl +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils +libgcc1
@@ -43,7 +53,8 @@ define Package/lighthost
   CATEGORY:=Administration
   TITLE:=LightHost control plane
   URL:=https://github.com/linkease/linkease-lighthost
-  DEPENDS:=$(LIGHTHOST_TARGET_DEPENDS) $(LIGHTHOST_RUNTIME_DEPENDS)
+  DEPENDS:=$(LIGHTHOST_TARGET_DEPENDS) $(LIGHTHOST_RUNTIME_DEPENDS) $(LIGHTHOST_INCUS_DEPENDS)
+  EXTRA_DEPENDS:=$(LIGHTHOST_INCUS_EXTRA_DEPENDS)
 endef
 
 define Package/lighthost/description
@@ -142,6 +153,7 @@ define Package/lighthost/install
 	$(INSTALL_BIN) ./files/lighthost-vm-pilot-policy $(1)/usr/sbin/lighthost-vm-pilot-policy
 	$(INSTALL_BIN) ./files/lighthost.init $(1)/etc/init.d/lighthost
 	$(if $(CONFIG_USE_APK),patch -d $(1)/etc/init.d -p1 < ./files/lighthost-apk-init.patch)
+	$(if $(filter y-x86_64,$(CONFIG_USE_APK)-$(ARCH)),$(INSTALL_BIN) ./files/lighthost-incus-apk.init $(1)/etc/init.d/lighthost-incus)
 	$(INSTALL_BIN) ./files/lighthost-ready $(1)/usr/bin/lighthost-ready
 	$(INSTALL_BIN) ./files/lighthost-diagnostics $(1)/usr/sbin/lighthost-diagnostics
 	$(INSTALL_BIN) ./files/lighthost-purge $(1)/usr/sbin/lighthost-purge

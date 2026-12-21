@@ -1,24 +1,33 @@
 include $(TOPDIR)/rules.mk
+ifeq ($(DUMP),1)
+-include $(TOPDIR)/.config
+endif
+LIGHTHOST_ARCH:=$(if $(ARCH),$(ARCH),$(subst ",,$(CONFIG_TARGET_ARCH_PACKAGES)))
 
 PKG_NAME:=lighthost-ui
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
+ifeq ($(LIGHTHOST_ARCH),x86_64)
+PKG_RELEASE:=92
+LIGHTHOST_UI_FROM_SOURCE:=1
+LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r92), lighthost-spice-console (>=0.3.0-r92)
+else
 PKG_RELEASE:=90
+LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r89), lighthost-spice-console (>=0.3.0-r89)
+endif
 else
 PKG_RELEASE:=87.2
 endif
+ifneq ($(LIGHTHOST_UI_FROM_SOURCE),1)
 PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r87.2-x86_64.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r87.2/
 PKG_HASH:=0b7243702f7dc52e40e01b994702c8e4964294440cef39eb6b2ff5e110b5f692
+endif
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 PKG_MAINTAINER:=LinkEase <support@linkease.com>
 PKG_LICENSE:=UNLICENSED
 
 include $(INCLUDE_DIR)/package.mk
-
-ifeq ($(CONFIG_USE_APK),y)
-LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r89), lighthost-spice-console (>=0.3.0-r89)
-endif
 
 define Package/lighthost-ui
   SECTION:=admin
@@ -27,7 +36,7 @@ define Package/lighthost-ui
   URL:=https://github.com/linkease/linkease-lighthost
   DEPENDS:=+lighthost +lighthost-spice-console +linkease-app-entry
   EXTRA_DEPENDS:=$(LIGHTHOST_UI_EXTRA_DEPENDS)
-  $(if $(CONFIG_USE_APK),PKGARCH:=all)
+  $(if $(filter y,$(CONFIG_USE_APK)),$(if $(LIGHTHOST_UI_FROM_SOURCE),,PKGARCH:=all))
 endef
 
 define Package/lighthost-ui/description
@@ -59,10 +68,23 @@ endif
 define Build/Configure
 endef
 
+ifeq ($(LIGHTHOST_UI_FROM_SOURCE),1)
+define Build/Prepare
+	rm -rf $(PKG_BUILD_DIR)
+	test -f "$(LIGHTHOST_SOURCE_ROOT)/frontend/dist/index.html"
+	$(INSTALL_DIR) $(PKG_BUILD_DIR)/frontend-dist
+	$(CP) $(LIGHTHOST_SOURCE_ROOT)/frontend/dist/. $(PKG_BUILD_DIR)/frontend-dist/
+endef
+
+define Build/Compile
+	test -f "$(PKG_BUILD_DIR)/frontend-dist/index.html"
+endef
+else
 define Build/Compile
 	$(if $(CONFIG_USE_APK),,test "$(ARCH)" = x86_64)
 	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
 endef
+endif
 
 define Package/lighthost-ui/install
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/www \

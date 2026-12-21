@@ -112,6 +112,26 @@ valid_data_dir() {
 	esac
 }
 
+prepare_shared_lan() {
+	[ -d /sys/class/net/br-lan ] || return 1
+	if [ ! -d /sys/class/net/lighthost-lan ]; then
+		/sbin/ip link add lighthost-lan type bridge || return 1
+	fi
+	[ -d /sys/class/net/lighthost-lan/bridge ] || return 1
+	local host_exists=0 peer_exists=0
+	[ ! -d /sys/class/net/lh-lan-op ] || host_exists=1
+	[ ! -d /sys/class/net/lh-lan-d ] || peer_exists=1
+	[ "$host_exists" = "$peer_exists" ] || return 1
+	if [ "$host_exists" = 0 ]; then
+		/sbin/ip link add lh-lan-op type veth peer name lh-lan-d || return 1
+	fi
+	/sbin/ip link set lighthost-lan up &&
+		/sbin/ip link set lh-lan-op master br-lan &&
+		/sbin/ip link set lh-lan-d master lighthost-lan &&
+		/sbin/ip link set lh-lan-op up &&
+		/sbin/ip link set lh-lan-d up
+}
+
 prepare_data() {
 	valid_data_dir "$data_dir" || {
 		logger -t lighthost "refusing unsafe data_dir: $data_dir"
@@ -194,6 +214,7 @@ start_service() {
 	prepare_docker_manager_token || return 1
 	prepare_vm_pilot || return 1
 	prepare_usb_allowlist || return 1
+	[ "$vm_workflow_enabled" = 0 ] || prepare_shared_lan || return 1
 	mkdir -p "$run_dir" || return 1
 	chown root:lighthost "$run_dir"
 	chmod 770 "$run_dir"
@@ -218,6 +239,7 @@ start_service() {
 		"LIGHTHOST_BACKUP_REPOSITORY_UUID=$backup_repository_uuid" \
 		"LIGHTHOST_BACKUP_REPOSITORY_SERIAL=$backup_repository_disk_serial" \
 		"LIGHTHOST_BACKUP_REPOSITORY_OWNER=$backup_repository_owner"
+	[ -z "$runtime_state_dir" ] || procd_append_param env "INCUS_DIR=$runtime_state_dir"
 	procd_set_param user root
 	procd_set_param respawn 3600 5 5
 	procd_set_param stdout 1

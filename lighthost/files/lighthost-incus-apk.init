@@ -1,0 +1,46 @@
+#!/bin/sh /etc/rc.common
+
+START=90
+STOP=10
+USE_PROCD=1
+
+load_runtime() {
+	local config=/etc/lighthost/runtime.env
+	[ -r "$config" ] || return 1
+	[ ! -L "$config" ] && [ "$(stat -c %u "$config")" = 0 ] || return 1
+	LIGHTHOST_CURRENT_LINK=
+	LIGHTHOST_STATE_DIR=
+	LIGHTHOST_RUNTIME_LAYOUT=
+	. "$config" || return 1
+	case "$LIGHTHOST_CURRENT_LINK:$LIGHTHOST_STATE_DIR:$LIGHTHOST_RUNTIME_LAYOUT" in
+		/mnt/*/lighthost/current:/mnt/*/lighthost/state:apk) ;;
+		*) return 1 ;;
+	esac
+	[ -d "$LIGHTHOST_STATE_DIR" ] && [ -x /usr/sbin/incusd ] &&
+		[ -x /usr/bin/incus ] && [ -x /usr/bin/lxcfs ] || return 1
+}
+
+start_service() {
+	load_runtime || return 1
+	[ -r /var/lib/lxcfs/proc/uptime ] || return 1
+	mkdir -p /var/log/lighthost || return 1
+
+	procd_open_instance incusd
+	procd_set_param command /usr/sbin/incusd --group root
+	procd_set_param env "HOME=/root" "INCUS_DIR=$LIGHTHOST_STATE_DIR"
+	procd_set_param respawn 3600 5 5
+	procd_set_param term_timeout 60
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+stop_service() {
+	if load_runtime; then
+		INCUS_DIR="$LIGHTHOST_STATE_DIR" /usr/bin/incus stop --all --timeout 30 </dev/null || true
+	fi
+}
+
+service_triggers() {
+	procd_add_reload_trigger lighthost
+}
