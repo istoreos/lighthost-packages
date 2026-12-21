@@ -74,9 +74,11 @@ prepare_vm_pilot() {
 load_runtime_config() {
 	runtime_current_link=""
 	runtime_state_dir=""
+	runtime_layout=""
 	[ -r "$runtime_env" ] || return 0
 	LIGHTHOST_CURRENT_LINK=""
 	LIGHTHOST_STATE_DIR=""
+	LIGHTHOST_RUNTIME_LAYOUT=""
 	. "$runtime_env" || return 1
 	case "$LIGHTHOST_CURRENT_LINK:$LIGHTHOST_STATE_DIR" in
 		/mnt/*/lighthost/current:/mnt/*/lighthost/state)
@@ -87,6 +89,10 @@ load_runtime_config() {
 			logger -t lighthost "refusing unsafe runtime paths from $runtime_env"
 			return 1
 			;;
+	esac
+	case "$LIGHTHOST_RUNTIME_LAYOUT" in
+		""|bundle|apk) runtime_layout="$LIGHTHOST_RUNTIME_LAYOUT" ;;
+		*) return 1 ;;
 	esac
 }
 
@@ -232,6 +238,7 @@ start_service() {
 		"LIGHTHOST_STORAGE_POOL=$storage_pool" \
 		"LIGHTHOST_USB_ALLOWLIST_FILE=$usb_allowlist" \
 		"LIGHTHOST_CURRENT_LINK=$runtime_current_link" \
+		"LIGHTHOST_RUNTIME_LAYOUT=$runtime_layout" \
 		"LIGHTHOST_STATE_DIR=$runtime_state_dir" \
 		"LIGHTHOST_BACKUP_REPOSITORY=$backup_repository_active" \
 		"LIGHTHOST_BACKUP_REPOSITORY_PATH=$backup_repository_configured" \
@@ -261,6 +268,7 @@ start_service() {
 		"LIGHTHOST_BACKUP_REPOSITORY_ID=$backup_repository_id"
 	[ -z "$runtime_current_link" ] || procd_append_param env \
 		"LIGHTHOST_CURRENT_LINK=$runtime_current_link" \
+		"LIGHTHOST_RUNTIME_LAYOUT=$runtime_layout" \
 		"LIGHTHOST_STATE_DIR=$runtime_state_dir" \
 		"LIGHTHOST_STORAGE_POOL=$storage_pool"
 	[ "$vm_workflow_enabled" = 0 ] || procd_append_param env \

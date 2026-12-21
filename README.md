@@ -62,7 +62,7 @@ require their separate product gates. See [the build record](docs/PUBLIC-BUILD-I
 ## iStoreOS 25 x86_64 APK development line
 
 The x86_64 APK line uses Incus **7.0.2 LTS** (`incus` and `incus-agent`
-`7.0.2-r3`), LightHost Core `0.3.0-r95`, and UI and SPICE Console `0.3.0-r92`.
+`7.0.2-r3`), LightHost Core `0.3.0-r96`, and UI and SPICE Console `0.3.0-r92`.
 Incus builds from a SHA-locked vendored source archive, while Core builds from
 a frozen `linkease-lighthost` source tree. The UI and Console build from that
 tree's prepared frontend output. The iStoreOS 24.10/IPK line still uses its
@@ -91,7 +91,7 @@ make -C "$feed/incus" TOPDIR="$sdk" \
 make -C "$feed/lighthost" TOPDIR="$sdk" \
   LIGHTHOST_SOURCE_ROOT="$source" \
   LIGHTHOST_GO_ROOT=/builders/shared/toolchains/go1.26.7 \
-  LIGHTHOST_PKG_RELEASE=95 PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
+  LIGHTHOST_PKG_RELEASE=96 PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-ui" TOPDIR="$sdk" \
   LIGHTHOST_SOURCE_ROOT="$source" PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-spice-console" TOPDIR="$sdk" \
