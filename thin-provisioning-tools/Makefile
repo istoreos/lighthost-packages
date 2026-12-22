@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=thin-provisioning-tools
 PKG_VERSION:=1.3.4
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION)-vendored.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/thin-provisioning-tools-v1.3.4-lighthost.1/
 PKG_HASH:=dea82dfdb17d051bae1c9d5895826cc44b6fb47115949e1c06de450b7a49c86d
@@ -25,7 +25,7 @@ define Package/thin-provisioning-tools
   CATEGORY:=Utilities
   TITLE:=Device-mapper thin metadata tools
   URL:=https://github.com/jthornber/thin-provisioning-tools
-  DEPENDS:=@TARGET_x86_64 +libdevmapper +libudev-zero +libgcc1
+  DEPENDS:=@TARGET_x86_64 +libdevmapper +libudev-zero +libgcc
 endef
 
 define Package/thin-provisioning-tools/description

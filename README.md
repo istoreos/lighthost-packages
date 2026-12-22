@@ -62,9 +62,11 @@ require their separate product gates. See [the build record](docs/PUBLIC-BUILD-I
 ## iStoreOS 25 x86_64 APK development line
 
 The x86_64 APK line uses Incus **7.0.2 LTS** (`incus` and `incus-agent`
-`7.0.2-r3`), LightHost Core `0.3.0-r97`, and UI and SPICE Console `0.3.0-r92`.
+`7.0.2-r4`), LightHost Core `0.3.0-r101`, and UI and SPICE Console `0.3.0-r92`.
 Incus builds from a SHA-locked vendored source archive, while Core builds from
-a frozen `linkease-lighthost` source tree. The UI and Console build from that
+a frozen `linkease-lighthost` source tree. The x86_64 Core recipe verifies a
+normalized SHA-256 of its backend, image locks and notice generator before
+building. The UI and Console build from that
 tree's prepared frontend output. The iStoreOS 24.10/IPK line still uses its
 locked Incus 6.0.6 inputs. ARM64 is not qualified for the Incus 7 runtime and
 the Incus APK recipes reject non-x86_64 targets.
@@ -76,8 +78,16 @@ the older Go 1.25.14 path cannot build this source. The candidate on
 uses LXC 7.0.0 and QEMU 10.1.2. The feed adds matching `kmod-vhost-vsock`,
 `kmod-dm-snapshot`, and `kmod-dm-thin-pool` dependencies. Kernel package
 definitions live in the `lighthost-25.12` branch of `istorework-os`.
-`thin-provisioning-tools` supplies `thin_check` and `thin_metadata_size` for
+`thin-provisioning-tools` `1.3.4-r2` supplies `thin_check` and
+`thin_metadata_size` for
 Quickstart's LVM purposes; see its package README for the offline Rust build.
+The separate x86_64 `lighthost` firmware profile in `istorework-os` embeds
+only the kernel capabilities and basic disk tools. Incus, QEMU and LightHost
+are installed later as APKs. See the [base-image build and acceptance contract](docs/ISTOREOS25-LIGHTHOST-BASE.md).
+The APK image catalog pins four immutable container/VM fingerprints to a
+LinkEase SimpleStreams mirror. The verified static tree is staged on the build
+server; publishing it requires a permanent HTTPS location. See the
+[mirror instructions](docs/ISTOREOS25-INCUS7-IMAGE-MIRROR.md).
 
 Build against a matching x86_64 iStoreOS 25 SDK, frozen source and shared
 download cache. The vendored archives must already be present in `DL_DIR`
@@ -91,7 +101,7 @@ make -C "$feed/incus" TOPDIR="$sdk" \
 make -C "$feed/lighthost" TOPDIR="$sdk" \
   LIGHTHOST_SOURCE_ROOT="$source" \
   LIGHTHOST_GO_ROOT=/builders/shared/toolchains/go1.26.7 \
-  LIGHTHOST_PKG_RELEASE=97 PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
+  LIGHTHOST_PKG_RELEASE=101 PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-ui" TOPDIR="$sdk" \
   LIGHTHOST_SOURCE_ROOT="$source" PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-spice-console" TOPDIR="$sdk" \
@@ -99,7 +109,7 @@ make -C "$feed/lighthost-spice-console" TOPDIR="$sdk" \
 ```
 
 The x86_64 UI depends on Core and SPICE Console `0.3.0-r92` or newer, while
-Core depends on Incus `7.0.2-r3` or newer. `incus` requires its matching agent
+Core depends on Incus `7.0.2-r4` or newer. `incus` requires its matching agent
 and the runtime tools in its APK metadata. Actual `data-root`, containerd,
 LVM and VM storage still require runtime checks; an installable APK alone does
 not establish them.

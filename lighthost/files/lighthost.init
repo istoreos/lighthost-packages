@@ -38,6 +38,7 @@ load_lighthost_config() {
 	config_get http_socket "$1" http_socket "$run_dir/http.sock"
 	config_get priv_socket "$1" priv_socket "$run_dir/priv.sock"
 	config_get storage_pool "$1" storage_pool "default"
+	config_get image_remote_url "$1" image_remote_url ""
 	config_get auth_mode "$1" auth_mode "openwrt"
 	config_get backup_repository "$1" backup_repository ""
 	config_get backup_repository_owner "$1" backup_repository_owner "lighthost"
@@ -118,6 +119,19 @@ valid_data_dir() {
 	esac
 }
 
+mounted_data_root() {
+	local rest root device major minor
+	rest="${1#/mnt/}"
+	root="/mnt/${rest%%/*}"
+	[ ! -L "$root" ] && mountpoint -q "$root" || return 1
+	[ "$(findmnt -n -o FSTYPE --mountpoint "$root")" = ext4 ] || return 1
+	device="$(findmnt -n -o MAJ:MIN --mountpoint "$root" | awk '{print $1}')"
+	major="${device%%:*}"
+	minor="${device#*:}"
+	case "$major:$minor" in *[!0-9:]*|:*|*:) return 1 ;; esac
+	[ "$major" != 0 ] && [ "$major" != 7 ] || return 1
+}
+
 prepare_shared_lan() {
 	[ -d /sys/class/net/br-lan ] || return 1
 	if [ ! -d /sys/class/net/lighthost-lan ]; then
@@ -141,6 +155,10 @@ prepare_shared_lan() {
 prepare_data() {
 	valid_data_dir "$data_dir" || {
 		logger -t lighthost "refusing unsafe data_dir: $data_dir"
+		return 1
+	}
+	mounted_data_root "$data_dir" || {
+		logger -t lighthost "refusing unmounted or virtual data volume: $data_dir"
 		return 1
 	}
 	mkdir -p "$data_dir/control" "$data_dir/cache" "$data_dir/backups" "$data_dir/support" "$data_dir/vm-media" || return 1
@@ -205,6 +223,31 @@ prepare_docker_manager_token() {
 	chmod 640 "$docker_manager_token_file" || return 1
 }
 
+prepare_image_remote() {
+	[ -f /usr/share/lighthost/images.x86_64-2512.lock.tsv ] || return 0
+	image_client_dir="$data_dir/incus-client"
+	[ ! -L "$image_client_dir" ] || return 1
+	mkdir -p "$image_client_dir" || return 1
+	[ "$(stat -c %u "$image_client_dir")" = 0 ] || return 1
+	chmod 0700 "$image_client_dir" || return 1
+	[ -n "$image_remote_url" ] || return 0
+	case "$image_remote_url" in
+		https://*'@'*|https://*'?'*|https://*'#'*|https://*' '*|https://|http://*|*://*)
+			logger -t lighthost "invalid image_remote_url; expected a public HTTPS URL"
+			return 1 ;;
+		https://*) ;;
+		*) return 1 ;;
+	esac
+	if INCUS_CONF="$image_client_dir" incus remote list --format csv 2>/dev/null | \
+		awk -F, '$1 == "lighthost-images" { found = 1 } END { exit !found }'; then
+		INCUS_CONF="$image_client_dir" incus remote set-urls lighthost-images "$image_remote_url" >/dev/null 2>&1 || \
+			logger -t lighthost "could not update lighthost-images URL; local images remain available"
+	else
+		INCUS_CONF="$image_client_dir" incus remote add lighthost-images "$image_remote_url" --protocol=simplestreams >/dev/null 2>&1 || \
+			logger -t lighthost "could not add lighthost-images remote; local images remain available"
+	fi
+}
+
 start_service() {
 	config_load lighthost
 	config_foreach load_lighthost_config lighthost
@@ -216,6 +259,7 @@ start_service() {
 	}
 	resolve_backup_repository
 	prepare_data || return 1
+	prepare_image_remote || return 1
 	prepare_host_identity || return 1
 	prepare_docker_manager_token || return 1
 	prepare_vm_pilot || return 1
@@ -247,6 +291,9 @@ start_service() {
 		"LIGHTHOST_BACKUP_REPOSITORY_SERIAL=$backup_repository_disk_serial" \
 		"LIGHTHOST_BACKUP_REPOSITORY_OWNER=$backup_repository_owner"
 	[ -z "$runtime_state_dir" ] || procd_append_param env "INCUS_DIR=$runtime_state_dir"
+	[ ! -f /usr/share/lighthost/images.x86_64-2512.lock.tsv ] || procd_append_param env \
+		"INCUS_CONF=$image_client_dir" \
+		"LIGHTHOST_IMAGE_CATALOG_FILE=/usr/share/lighthost/images.x86_64-2512.lock.tsv"
 	procd_set_param user root
 	procd_set_param respawn 3600 5 5
 	procd_set_param stdout 1
@@ -266,6 +313,10 @@ start_service() {
 		"LIGHTHOST_BACKUP_REPOSITORY_RESOLVED=$backup_repository_active" \
 		"LIGHTHOST_BACKUP_REPOSITORY_STATE=$backup_repository_state" \
 		"LIGHTHOST_BACKUP_REPOSITORY_ID=$backup_repository_id"
+	[ ! -f /usr/share/lighthost/images.x86_64-2512.lock.tsv ] || procd_append_param env \
+		"LIGHTHOST_IMAGE_CATALOG_FILE=/usr/share/lighthost/images.x86_64-2512.lock.tsv"
+	[ ! -f /usr/share/lighthost/images.aarch64-2512.lock.tsv ] || procd_append_param env \
+		"LIGHTHOST_IMAGE_CATALOG_FILE=/usr/share/lighthost/images.aarch64-2512.lock.tsv"
 	[ -z "$runtime_current_link" ] || procd_append_param env \
 		"LIGHTHOST_CURRENT_LINK=$runtime_current_link" \
 		"LIGHTHOST_RUNTIME_LAYOUT=$runtime_layout" \

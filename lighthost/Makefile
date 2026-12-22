@@ -8,15 +8,15 @@ PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-LIGHTHOST_PKG_RELEASE?=97
+LIGHTHOST_PKG_RELEASE?=101
 LIGHTHOST_INCUS_DEPENDS:=+incus
-LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r3)
+LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r4)
 else
 LIGHTHOST_PKG_RELEASE?=89
 endif
 PKG_RELEASE:=$(LIGHTHOST_PKG_RELEASE)
 LIGHTHOST_TARGET_DEPENDS:=@(x86_64||aarch64)
-LIGHTHOST_RUNTIME_DEPENDS:=+ca-bundle +curl +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils +libgcc1
+LIGHTHOST_RUNTIME_DEPENDS:=+ca-bundle +curl +libsqlite3 +shadow-groupadd +shadow-useradd +block-mount +jsonfilter +mount-utils +libgcc
 else
 PKG_RELEASE:=88
 LIGHTHOST_TARGET_DEPENDS:=@TARGET_x86_64
@@ -35,6 +35,7 @@ include $(INCLUDE_DIR)/package.mk
 ifeq ($(CONFIG_USE_APK),y)
 LIGHTHOST_GO:=$(LIGHTHOST_GO_ROOT)/bin/go
 LIGHTHOST_GO_CACHE:=$(TMP_DIR)/go-build-lighthost-$(PKG_VERSION)-$(ARCH)
+LIGHTHOST_X86_SOURCE_SHA256:=25e22c64d1ecedcba69559e8e03320be6a073a7900d50263f88d7cedb7c536dc
 ifeq ($(ARCH),x86_64)
 LIGHTHOST_GOARCH:=amd64
 else ifeq ($(ARCH),aarch64)
@@ -106,6 +107,7 @@ define Build/Prepare
 	test "$(LIGHTHOST_GOARCH)" != unsupported
 	test -f "$(LIGHTHOST_SOURCE_ROOT)/backend/go.mod"
 	test -d "$(LIGHTHOST_SOURCE_ROOT)/backend/vendor"
+	$(if $(filter x86_64,$(ARCH)),cd "$(LIGHTHOST_SOURCE_ROOT)" && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - backend release/images.x86_64-2410.lock.tsv release/vm-media-sources.x86_64-2410.lock.tsv scripts/release/go-dependency-notices.py | sha256sum | grep -Fx '$(LIGHTHOST_X86_SOURCE_SHA256)  -')
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)/backend
 	$(CP) $(LIGHTHOST_SOURCE_ROOT)/backend/. $(PKG_BUILD_DIR)/backend/
 	python3 "$(LIGHTHOST_SOURCE_ROOT)/scripts/release/go-dependency-notices.py" \
@@ -163,7 +165,7 @@ define Package/lighthost/install
 	chmod 0750 $(1)/etc/lighthost/usb
 	$(INSTALL_CONF) ./files/usb-allowlist.json $(1)/etc/lighthost/usb/allowlist.json
 	$(INSTALL_DATA) ./files/lighthost-ubus-acl.json $(1)/usr/share/acl.d/lighthost.json
-	$(if $(CONFIG_USE_APK),$(if $(filter aarch64,$(ARCH)),$(INSTALL_DATA) ./files/images.aarch64-2512.lock.tsv $(1)/usr/share/lighthost/images.aarch64-2512.lock.tsv,$(INSTALL_DATA) $(LIGHTHOST_SOURCE_ROOT)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv)
+	$(if $(CONFIG_USE_APK),$(if $(filter aarch64,$(ARCH)),$(INSTALL_DATA) ./files/images.aarch64-2512.lock.tsv $(1)/usr/share/lighthost/images.aarch64-2512.lock.tsv,$(INSTALL_DATA) ./files/images.x86_64-2512.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2512.lock.tsv),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv)
 	$(if $(CONFIG_USE_APK),$(if $(filter x86_64,$(ARCH)),$(INSTALL_DATA) $(LIGHTHOST_SOURCE_ROOT)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv,),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv)
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/licenses
 	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/go-dependency-notices/* $(1)/usr/share/lighthost/licenses/,)

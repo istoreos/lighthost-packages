@@ -4,6 +4,19 @@ START=90
 STOP=10
 USE_PROCD=1
 
+mounted_runtime_root() {
+	local rest root device major minor
+	rest="${LIGHTHOST_STATE_DIR#/mnt/}"
+	root="/mnt/${rest%%/*}"
+	[ ! -L "$root" ] && mountpoint -q "$root" || return 1
+	[ "$(findmnt -n -o FSTYPE --mountpoint "$root")" = ext4 ] || return 1
+	device="$(findmnt -n -o MAJ:MIN --mountpoint "$root" | awk '{print $1}')"
+	major="${device%%:*}"
+	minor="${device#*:}"
+	case "$major:$minor" in *[!0-9:]*|:*|*:) return 1 ;; esac
+	[ "$major" != 0 ] && [ "$major" != 7 ] || return 1
+}
+
 load_runtime() {
 	local config=/etc/lighthost/runtime.env
 	[ -r "$config" ] || return 1
@@ -16,6 +29,7 @@ load_runtime() {
 		/mnt/*/lighthost/current:/mnt/*/lighthost/state:apk) ;;
 		*) return 1 ;;
 	esac
+	mounted_runtime_root || return 1
 	[ -d "$LIGHTHOST_STATE_DIR" ] && [ -x /usr/sbin/incusd ] &&
 		[ -x /usr/bin/incus ] && [ -x /usr/bin/lxcfs ] || return 1
 }

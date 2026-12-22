@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "upstream_index": "https://images.linuxcontainers.org/streams/v1/images.json",
+  "resolved_at": "2026-12-22T01:45:00Z",
+  "images": [
+    {
+      "id": "00000000-0000-7000-8000-000000000151",
+      "product": "ubuntu:noble:amd64:default",
+      "version": "20261218_07:42",
+      "alias": "ubuntu/24.04",
+      "kind": "container",
+      "fingerprint": "637f32184878c59cd7f8f0066aa12c23793266389f206c30115ea1db837e37f3"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000152",
+      "product": "debian:bookworm:amd64:default",
+      "version": "20261218_05:24",
+      "alias": "debian/12",
+      "kind": "container",
+      "fingerprint": "223ea0c5c173ea8457565b3251f2df0152b1d39307d7a27167e4bc6ba5b550ea"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000153",
+      "product": "debian:bookworm:amd64:cloud",
+      "version": "20261218_05:24",
+      "alias": "debian/12/cloud",
+      "kind": "virtual-machine",
+      "fingerprint": "6484379cabe18713e2a4cedeaf573d7f2eafab074b22251528b66e490c8a9f9d"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000154",
+      "product": "ubuntu:noble:amd64:cloud",
+      "version": "20261218_07:42",
+      "alias": "ubuntu/24.04/cloud",
+      "kind": "virtual-machine",
+      "fingerprint": "26c92da397fd1e4f341d7c5fa5122615bad5fc6407d88eb610bf7e97e560004b"
+    }
+  ]
+}

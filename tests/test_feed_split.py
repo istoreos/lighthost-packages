@@ -47,7 +47,8 @@ class FeedSplitTests(unittest.TestCase):
 
     def test_ui_contract_is_preserved(self):
         makefile = text("lighthost-ui/Makefile")
-        self.assertIn("DEPENDS:=+lighthost +lighthost-spice-console +linkeasefull", makefile)
+        self.assertIn("DEPENDS:=+lighthost +lighthost-spice-console +linkease-app-entry", makefile)
+        self.assertIn("/usr/share/linkease/apps.d/25-lighthost-plugin.json", makefile)
         self.assertIn("/usr/share/lighthost/www", makefile)
         self.assertIn("25-lighthost-plugin.json", makefile)
         self.assertTrue((ROOT / "lighthost-ui/files/lighthost-plugin.json").is_file())

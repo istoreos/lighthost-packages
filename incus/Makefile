@@ -10,7 +10,7 @@ endif
 PKG_NAME:=incus
 ifeq ($(CONFIG_USE_APK),y)
 PKG_VERSION:=7.0.2
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 PKG_SOURCE:=incus-v$(PKG_VERSION)-vendored.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/incus-v7.0.2-lighthost.1/
 PKG_HASH:=157925b5684e4ae902b1755b4975187146b73b4d9935c3433f7632855ca4eea0
@@ -25,10 +25,14 @@ INCUS_EXTRA_DEPENDS:=incus-agent (=$(PKG_VERSION)-r$(PKG_RELEASE)), \
 	libfuse3-3 (>=3.17.3-r2), coreutils-dd (>=9.9-r2), coreutils-nice (>=9.9-r2), \
 	qemu-x86_64-softmmu (>=10.1.2-r2), qemu-img (>=10.1.2-r1), \
 	lighthost-qemu-firmware (>=202302-r2), swtpm (>=0.10.2-r1), lvm2 (>=2.03.33-r2), \
+	thin-provisioning-tools (>=1.3.4-r2), \
 	kmod-vhost-vsock (>=6.12.112-r1), kmod-dm-snapshot (>=6.12.112-r1), \
 	kmod-dm-thin-pool (>=6.12.112-r1)
 INCUS_AGENT_DEPENDS:=+incus-agent
-INCUS_VM_RUNTIME_DEPENDS:=+libfuse3 +coreutils-dd +coreutils-nice +mount-utils +prlimit
+INCUS_VM_RUNTIME_DEPENDS:=+libfuse3 +coreutils-dd +coreutils-nice +mount-utils +prlimit \
+	+lvm2 +thin-provisioning-tools +kmod-kvm-intel +kmod-kvm-amd \
+	+kmod-vhost-net +kmod-vhost-vsock +kmod-veth +kmod-tun +kmod-fuse \
+	+kmod-dm-thin-pool +kmod-dm-snapshot
 INCUS_IDMAP_DEPENDS:=+shadow-newuidmap +shadow-newgidmap +lxc-unprivileged
 else
 PKG_VERSION:=6.0.6
