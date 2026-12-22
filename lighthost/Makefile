@@ -8,7 +8,7 @@ PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-LIGHTHOST_PKG_RELEASE?=101
+LIGHTHOST_PKG_RELEASE?=103
 LIGHTHOST_INCUS_DEPENDS:=+incus
 LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r4)
 else
@@ -35,7 +35,7 @@ include $(INCLUDE_DIR)/package.mk
 ifeq ($(CONFIG_USE_APK),y)
 LIGHTHOST_GO:=$(LIGHTHOST_GO_ROOT)/bin/go
 LIGHTHOST_GO_CACHE:=$(TMP_DIR)/go-build-lighthost-$(PKG_VERSION)-$(ARCH)
-LIGHTHOST_X86_SOURCE_SHA256:=25e22c64d1ecedcba69559e8e03320be6a073a7900d50263f88d7cedb7c536dc
+LIGHTHOST_X86_SOURCE_SHA256:=23792dc7699aa7660beeb8b4efe6bb0d5af9f5bb02d3bfd10fb377f393e8a85e
 ifeq ($(ARCH),x86_64)
 LIGHTHOST_GOARCH:=amd64
 else ifeq ($(ARCH),aarch64)
@@ -81,6 +81,10 @@ if [ -z "$${IPKG_INSTROOT}" ]; then
 	ubusd_pids="$$(pidof ubusd 2>/dev/null || true)"
 	[ -z "$${ubusd_pids}" ] || kill -HUP $${ubusd_pids}
 	[ ! -x /etc/init.d/rpcd ] || /etc/init.d/rpcd reload >/dev/null 2>&1 || true
+	if [ -x /etc/init.d/lighthost ] && /etc/init.d/lighthost status >/dev/null 2>&1; then
+		/etc/init.d/lighthost restart >/dev/null 2>&1 || \
+			logger -t lighthost "service restart failed after package upgrade"
+	fi
 fi
 exit 0
 endef

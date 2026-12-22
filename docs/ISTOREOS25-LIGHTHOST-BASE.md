@@ -62,7 +62,7 @@ python3 /path/to/lighthost-packages/scripts/verify-istoreos25-base.py \
 The check fails if required capabilities are absent or the Incus runtime was
 accidentally baked into firmware. Install the APK release set only after boot,
 with a matching kernel repository. `incus` 7.0.2-r4 declares its thin metadata
-tools and VM/container kernel dependencies, and LightHost 0.3.0-r101 requires
+tools and VM/container kernel dependencies, and LightHost 0.3.0-r103 requires
 that Incus release.
 
 ## Storage and runtime acceptance

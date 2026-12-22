@@ -1,5 +1,15 @@
 # Incus 7.0 固定镜像发布
 
+## 当前本地测试方式
+
+四个镜像和校验文件已存于本机 `/projects/sda3-projects/lighthost-images/`。
+`sha256sum -c SHA256SUMS` 与 `python3 verify-local.py` 均通过。测试机
+`root@192.168.9.211` 已直接导入全部四个镜像；LightHost r103 将它们识别为
+`available`，创建容器和 Debian VM 无需下载地址。`image_remote_url` 保持为空。
+本机目录中的 `README.md` 与 `LOCAL-IMPORT.tsv` 给出离线导入映射。
+
+以下 HTTPS 发布步骤留待未来统一镜像服务上线时使用。
+
 ## 当前产物
 
 四个经过 SHA-256 和 Incus 指纹双重校验的镜像已在构建服务器暂存：
