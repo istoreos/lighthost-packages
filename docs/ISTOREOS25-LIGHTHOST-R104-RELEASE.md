@@ -38,6 +38,24 @@ published packages:
 | `lighthost-ui-0.3.0-r93.apk` | `20d6eea7ab49c17c5f780a1e238b944c614ff69a4726c91557ee2e932559513f` |
 | `lighthost-spice-console-0.3.0-r93.apk` | `890e057bcd5a43dcde3944dd470d936efd08e679349fdf0b14d3a83c47552606` |
 
+## Test device upgrade
+
+On 2026-12-22, `root@192.168.9.211` was upgraded from Core r103, UI r92 and
+Console r92 using those three local APK files. `apk --simulate` selected exactly
+the three upgrades and no new packages. The installed Core is r104, UI and
+Console are r93, and `incus` plus `incus-agent` remain 7.0.2-r4. The installed
+Core executable SHA-256 matches the release-built APK payload:
+`c653a26712f68842ef316ed960462806b47a2551ad9cf471d820b7d41e84c0c5`.
+
+After the upgrade, both LightHost init services reported running,
+`lighthost-ready` returned `ready`, and the Incus client and server both
+reported 7.0.2. The five existing stopped instances (`m2-container`, `m2-vm`,
+`m3-vm`, `m5-container`, `m5-container-restored`) remained present. The
+management volume was still mounted at
+`/mnt/volume-21babfbd2cc259fb3dc34bd0`, separate from the 1.9 GiB system
+overlay. This was a package upgrade smoke check; no reboot or full workload
+lifecycle was run.
+
 Use `scripts/assemble-istoreos25-release-inputs.py` only with the frozen
 product source and matching Core APK recorded above. It does not compile the product. Never
 replace an existing release asset under the same tag; changes require new
