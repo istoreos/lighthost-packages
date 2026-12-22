@@ -26,7 +26,19 @@ payloads were byte-identical. UI was rebuilt from the merged main branch and
 then packaged from its release input. The three release-input archives passed
 their internal SHA-256 manifests.
 
+All three public prereleases were checked by anonymous download against their
+component manifests. In the SDK, an empty `DL_DIR` downloaded the three input
+archives through the recipe URLs and verified their `PKG_HASH` values. Building
+again from only those public downloads produced APKs byte-identical to the
+published packages:
+
+| APK | SHA-256 |
+| --- | --- |
+| `lighthost-0.3.0-r104.apk` | `04e398cf47786d764af4713016e83ba71427295cb72da5de9f3749c4e9f68f5d` |
+| `lighthost-ui-0.3.0-r93.apk` | `20d6eea7ab49c17c5f780a1e238b944c614ff69a4726c91557ee2e932559513f` |
+| `lighthost-spice-console-0.3.0-r93.apk` | `890e057bcd5a43dcde3944dd470d936efd08e679349fdf0b14d3a83c47552606` |
+
 Use `scripts/assemble-istoreos25-release-inputs.py` only with the frozen
-source and Core APK from this commit. It does not compile the product. Never
+product source and matching Core APK recorded above. It does not compile the product. Never
 replace an existing release asset under the same tag; changes require new
 package revisions, assets and hashes.
