@@ -22,8 +22,9 @@ pin this feed at a full commit. Register the feed in `feeds.conf.default`, run
 `./scripts/feeds update lighthost` and `./scripts/feeds install -p lighthost
 thin-provisioning-tools`, then select x86 / 64 and the `lighthost` device
 profile. A build with the ordinary `generic` profile does not carry this
-contract. The firmware builder needs the pinned vendored thin-tools archive in
-`DL_DIR` and the Rust cross compiler described in
+contract. The firmware builder fetches the pinned vendored thin-tools archive
+from this feed's `distfiles/` directory into `DL_DIR`. It also needs the Rust
+cross compiler described in
 [`thin-provisioning-tools/README.md`](../thin-provisioning-tools/README.md).
 
 For a new build directory, the minimal target selection is:

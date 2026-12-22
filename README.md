@@ -22,12 +22,14 @@ The feed currently provides:
 3. `cowsql`
 4. `incus` and `incus-agent`
 5. `lighthost`, `lighthost-ui`, and `lighthost-spice-console`
-6. `usbredir`, `libaio`, and `lighthost-qemu-firmware`
-7. `lighthost-dhcp-release`
+6. `qemu`, `lxc`, `fuse3`, `lvm2`, `coreutils`, `libtpms`, and `swtpm`
+7. `usbredir`, `libaio`, and `lighthost-qemu-firmware`
+8. `lighthost-dhcp-release`
 
-The unified VM runtime also consumes packages from the locked iStoreOS
-packages feed. QEMU and LXC changes are intentionally not copied into this
-repository.
+The iStoreOS 25 runtime's version-sensitive recipes are included here, so a
+future firmware build can select the same QEMU, LXC, FUSE, LVM and TPM packages
+used by the tested Incus 7 APK. Standard system libraries still come from the
+pinned iStoreOS packages feed. See [the Incus 7 feed integration contract](docs/ISTOREOS25-INCUS7-FEED.md).
 
 ## Reproducible use
 
@@ -90,10 +92,13 @@ the test host has all four images imported locally. No download URL is
 required for current functional tests. Future publication is described in the
 [mirror instructions](docs/ISTOREOS25-INCUS7-IMAGE-MIRROR.md).
 
-Build against a matching x86_64 iStoreOS 25 SDK, frozen source and shared
-download cache. The vendored archives must already be present in `DL_DIR`
-with the hashes pinned by the recipes; their source URLs are intended public
-release locations, not a substitute for the current development cache.
+Build against a matching x86_64 iStoreOS 25 SDK and frozen product source.
+The Incus 7 and thin-provisioning-tools vendored archives are committed under
+`distfiles/` and fetched by their recipes through local `file://` URLs with
+pinned SHA-256 values. Other
+source archives retain their upstream URLs or are supplied by the pinned
+shared download cache. No Incus image download service is required to build
+the APK.
 
 ```sh
 make -C "$feed/incus" TOPDIR="$sdk" \

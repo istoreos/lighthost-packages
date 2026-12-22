@@ -12,7 +12,9 @@ ifeq ($(CONFIG_USE_APK),y)
 PKG_VERSION:=7.0.2
 PKG_RELEASE:=4
 PKG_SOURCE:=incus-v$(PKG_VERSION)-vendored.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/incus-v7.0.2-lighthost.1/
+# The vendored source is versioned with this feed so a clean firmware checkout
+# can build Incus before any external release asset has been published.
+PKG_SOURCE_URL:=file://$(realpath $(CURDIR)/../distfiles)
 PKG_HASH:=157925b5684e4ae902b1755b4975187146b73b4d9935c3433f7632855ca4eea0
 PKG_BUILD_DIR:=$(BUILD_DIR)/incus-$(PKG_VERSION)
 PATCH_DIR:=$(CURDIR)/patches-v7

@@ -1,0 +1,17 @@
+--- a/lib/mount_util.c
++++ b/lib/mount_util.c
+@@ -108,9 +108,11 @@ static int add_mount(const char *prognam
+			goto out_restore;
+		}
+
+-		execle("/bin/mount", "/bin/mount", "--no-canonicalize", "-i",
++		const char *mount_path = access("/usr/bin/mount", X_OK) == 0 ?
++			"/usr/bin/mount" : "/bin/mount";
++		execle(mount_path, mount_path, "--no-canonicalize", "-i",
+		       "-f", "-t", type, "-o", opts, fsname, mnt, NULL, &env);
+-		fprintf(stderr, "%s: failed to execute /bin/mount: %s\n",
+-			progname, strerror(errno));
++		fprintf(stderr, "%s: failed to execute %s: %s\n",
++			progname, mount_path, strerror(errno));
+		exit(1);
+	}
