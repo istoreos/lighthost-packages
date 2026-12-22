@@ -64,12 +64,13 @@ require their separate product gates. See [the build record](docs/PUBLIC-BUILD-I
 ## iStoreOS 25 x86_64 APK development line
 
 The x86_64 APK line uses Incus **7.0.2 LTS** (`incus` and `incus-agent`
-`7.0.2-r4`), LightHost Core `0.3.0-r103`, and UI and SPICE Console `0.3.0-r92`.
-Incus builds from a SHA-locked vendored source archive, while Core builds from
-a frozen `linkease-lighthost` source tree. The x86_64 Core recipe verifies a
-normalized SHA-256 of its backend, image locks and notice generator before
-building. The UI and Console build from that
-tree's prepared frontend output. The iStoreOS 24.10/IPK line still uses its
+`7.0.2-r4`), LightHost Core `0.3.0-r104`, and UI and SPICE Console `0.3.0-r93`.
+Incus builds from a SHA-locked vendored source archive. Core, UI and Console
+consume immutable public component inputs bound to
+`linkease-lighthost@3e9dc6bb4e75cd0c1266e206579e7270ceef3ccb`; their
+recipes pin release tags and SHA-256 values, and verify an internal payload
+manifest. A clean x86_64 SDK build does not need a product source checkout or
+a Go compiler for those three packages. The iStoreOS 24.10/IPK line still uses its
 locked Incus 6.0.6 inputs. ARM64 is not qualified for the Incus 7 runtime and
 the Incus APK recipes reject non-x86_64 targets.
 
@@ -92,7 +93,7 @@ the test host has all four images imported locally. No download URL is
 required for current functional tests. Future publication is described in the
 [mirror instructions](docs/ISTOREOS25-INCUS7-IMAGE-MIRROR.md).
 
-Build against a matching x86_64 iStoreOS 25 SDK and frozen product source.
+Build against a matching x86_64 iStoreOS 25 SDK.
 The Incus 7 and thin-provisioning-tools vendored archives are committed under
 `distfiles/` and fetched by their recipes through local `file://` URLs with
 pinned SHA-256 values. Other
@@ -105,16 +106,14 @@ make -C "$feed/incus" TOPDIR="$sdk" \
   LIGHTHOST_GO_ROOT=/builders/shared/toolchains/go1.26.7 \
   PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost" TOPDIR="$sdk" \
-  LIGHTHOST_SOURCE_ROOT="$source" \
-  LIGHTHOST_GO_ROOT=/builders/shared/toolchains/go1.26.7 \
-  LIGHTHOST_PKG_RELEASE=103 PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
+  PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-ui" TOPDIR="$sdk" \
-  LIGHTHOST_SOURCE_ROOT="$source" PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
+  PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 make -C "$feed/lighthost-spice-console" TOPDIR="$sdk" \
-  LIGHTHOST_SOURCE_ROOT="$source" PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
+  PKG_SOURCE_DATE_EPOCH="$epoch" compile -j1 V=sc
 ```
 
-The x86_64 UI depends on Core and SPICE Console `0.3.0-r92` or newer, while
+The x86_64 UI depends on Core `0.3.0-r104` and SPICE Console `0.3.0-r93` or newer, while
 Core depends on Incus `7.0.2-r4` or newer. `incus` requires its matching agent
 and the runtime tools in its APK metadata. Actual `data-root`, containerd,
 LVM and VM storage still require runtime checks; an installable APK alone does

@@ -21,7 +21,15 @@ EXPECTED = {
     "cowsql": ("1.15.9", "1"),
     "raft": ("0.22.1", "1"),
 }
-OTHER_RECIPES = ("usbredir", "libaio", "qemu-firmware", "lighthost")
+OTHER_RECIPES = (
+    "usbredir", "libaio", "qemu-firmware", "lighthost", "lighthost-ui",
+    "lighthost-spice-console",
+)
+PRODUCT_INPUTS = {
+    "lighthost": ("lighthost-v0.3.0-r104", "104", "d7ded78a3b4016c7da1c6ae3cd774a5e9cc9ad8a26b01e77793d50c620ce3c78"),
+    "lighthost-ui": ("lighthost-ui-v0.3.0-r93", "93", "83bfe3faf58a3f9cd48cca1d01a2cef9b596ee69349c077b248ba01010c3bb8e"),
+    "lighthost-spice-console": ("lighthost-spice-console-v0.3.0-r93", "93", "22ab55618633d1236fb32761d6925f7f92c616e0e89d8e965bc65d3927cc1618"),
+}
 ARCHIVES = {
     "incus": (
         "incus-v7.0.2-vendored.tar.gz",
@@ -69,6 +77,19 @@ def check(sdk: Path, feed: Path) -> list[str]:
             errors.append(f"{name} source URL does not use the feed archive")
         if f"PKG_HASH:={expected_hash}" not in makefile:
             errors.append(f"{name} source hash does not match the feed archive")
+
+    for name, (tag, release, expected_hash) in PRODUCT_INPUTS.items():
+        makefile = (feed / name / "Makefile").read_text()
+        if f"releases/download/{tag}/" not in makefile:
+            errors.append(f"{name} does not select its pinned public release")
+        if f"PKG_HASH:={expected_hash}" not in makefile:
+            errors.append(f"{name} release hash mismatch")
+        release_assignment = (
+            f"LIGHTHOST_PKG_RELEASE?={release}"
+            if name == "lighthost" else f"PKG_RELEASE:={release}"
+        )
+        if release_assignment not in makefile:
+            errors.append(f"{name} release number mismatch")
 
     incus_makefile = (feed / "incus/Makefile").read_text()
     for dependency in (

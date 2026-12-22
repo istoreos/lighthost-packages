@@ -8,9 +8,13 @@ PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-LIGHTHOST_PKG_RELEASE?=103
+LIGHTHOST_PKG_RELEASE?=104
 LIGHTHOST_INCUS_DEPENDS:=+incus
 LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r4)
+LIGHTHOST_X86_FROM_RELEASE:=1
+PKG_SOURCE:=lighthost-$(PKG_VERSION)-r104-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r104/
+PKG_HASH:=d7ded78a3b4016c7da1c6ae3cd774a5e9cc9ad8a26b01e77793d50c620ce3c78
 else
 LIGHTHOST_PKG_RELEASE?=89
 endif
@@ -35,7 +39,6 @@ include $(INCLUDE_DIR)/package.mk
 ifeq ($(CONFIG_USE_APK),y)
 LIGHTHOST_GO:=$(LIGHTHOST_GO_ROOT)/bin/go
 LIGHTHOST_GO_CACHE:=$(TMP_DIR)/go-build-lighthost-$(PKG_VERSION)-$(ARCH)
-LIGHTHOST_X86_SOURCE_SHA256:=23792dc7699aa7660beeb8b4efe6bb0d5af9f5bb02d3bfd10fb377f393e8a85e
 ifeq ($(ARCH),x86_64)
 LIGHTHOST_GOARCH:=amd64
 else ifeq ($(ARCH),aarch64)
@@ -105,24 +108,31 @@ fi
 exit 0
 endef
 
-# IPK consumes the pinned x86_64 payload; APK rebuilds from vendored source.
+# The x86_64 APK consumes a pinned public binary input without product source.
+# ARM64 APK development still builds from a supplied source tree.
 ifeq ($(CONFIG_USE_APK),y)
+ifneq ($(LIGHTHOST_X86_FROM_RELEASE),1)
 define Build/Prepare
 	test "$(LIGHTHOST_GOARCH)" != unsupported
 	test -f "$(LIGHTHOST_SOURCE_ROOT)/backend/go.mod"
 	test -d "$(LIGHTHOST_SOURCE_ROOT)/backend/vendor"
-	$(if $(filter x86_64,$(ARCH)),cd "$(LIGHTHOST_SOURCE_ROOT)" && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - backend release/images.x86_64-2410.lock.tsv release/vm-media-sources.x86_64-2410.lock.tsv scripts/release/go-dependency-notices.py | sha256sum | grep -Fx '$(LIGHTHOST_X86_SOURCE_SHA256)  -')
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)/backend
 	$(CP) $(LIGHTHOST_SOURCE_ROOT)/backend/. $(PKG_BUILD_DIR)/backend/
 	python3 "$(LIGHTHOST_SOURCE_ROOT)/scripts/release/go-dependency-notices.py" \
 		--vendor "$(PKG_BUILD_DIR)/backend/vendor" --output "$(PKG_BUILD_DIR)/go-dependency-notices"
 endef
 endif
+endif
 
 define Build/Configure
 endef
 
-ifeq ($(CONFIG_USE_APK),y)
+ifeq ($(LIGHTHOST_X86_FROM_RELEASE),1)
+define Build/Compile
+	test "$(ARCH)" = x86_64
+	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
+endef
+else ifeq ($(CONFIG_USE_APK),y)
 define Build/Compile
 	test -x "$(LIGHTHOST_GO)"
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)/bin $(LIGHTHOST_GO_CACHE)
@@ -170,9 +180,9 @@ define Package/lighthost/install
 	$(INSTALL_CONF) ./files/usb-allowlist.json $(1)/etc/lighthost/usb/allowlist.json
 	$(INSTALL_DATA) ./files/lighthost-ubus-acl.json $(1)/usr/share/acl.d/lighthost.json
 	$(if $(CONFIG_USE_APK),$(if $(filter aarch64,$(ARCH)),$(INSTALL_DATA) ./files/images.aarch64-2512.lock.tsv $(1)/usr/share/lighthost/images.aarch64-2512.lock.tsv,$(INSTALL_DATA) ./files/images.x86_64-2512.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2512.lock.tsv),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv)
-	$(if $(CONFIG_USE_APK),$(if $(filter x86_64,$(ARCH)),$(INSTALL_DATA) $(LIGHTHOST_SOURCE_ROOT)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv,),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv)
+	$(if $(CONFIG_USE_APK),$(if $(filter x86_64,$(ARCH)),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv,),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv)
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/licenses
-	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/go-dependency-notices/* $(1)/usr/share/lighthost/licenses/,)
+	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/$(if $(filter x86_64,$(ARCH)),licenses,go-dependency-notices)/* $(1)/usr/share/lighthost/licenses/,)
 	$(if $(CONFIG_USE_APK),,$(CP) $(PKG_BUILD_DIR)/licenses/. $(1)/usr/share/lighthost/licenses/)
 	printf '%s\n' '$(PKG_VERSION)-r$(PKG_RELEASE)' > $(1)/usr/share/lighthost/release
 	find $(1) -type d -exec chmod g-s {} +

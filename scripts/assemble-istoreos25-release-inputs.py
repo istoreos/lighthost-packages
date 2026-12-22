@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Assemble deterministic public APK inputs without publishing product source."""
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import shutil
+import tarfile
+from pathlib import Path
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def archive(directory: Path, output: Path) -> None:
+    with output.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as tar:
+                for path in (directory, *sorted(directory.rglob("*"))):
+                    if path.is_symlink():
+                        raise ValueError(f"release input contains a symlink: {path}")
+                    if not (path.is_dir() or path.is_file()):
+                        raise ValueError(f"release input contains a special file: {path}")
+                    name = directory.name if path == directory else f"{directory.name}/{path.relative_to(directory).as_posix()}"
+                    info = tar.gettarinfo(str(path), arcname=name)
+                    info.uid = info.gid = 0
+                    info.uname = info.gname = "root"
+                    info.mtime = 0
+                    info.mode = 0o755 if path.is_dir() or os.access(path, os.X_OK) else 0o644
+                    if path.is_file():
+                        with path.open("rb") as stream:
+                            tar.addfile(info, stream)
+                    else:
+                        tar.addfile(info)
+
+
+def prepare(directory: Path, source_commit: str, source_digest: str, version: str) -> None:
+    record = {
+        "schemaVersion": 1,
+        "sourceRepository": "linkease/linkease-lighthost",
+        "sourceCommit": source_commit,
+        "backendSourceDigest": source_digest,
+        "target": "istoreos-25.12.6/x86_64/musl",
+        "packageVersion": version,
+        "backendSourceIncluded": False,
+    }
+    (directory / "BUILD-INFO.json").write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
+    files = sorted(path for path in directory.rglob("*") if path.is_file())
+    (directory / "PAYLOAD.SHA256").write_text(
+        "".join(f"{sha256(path)}  {path.relative_to(directory).as_posix()}\n" for path in files)
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--extracted-core", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--source-digest", required=True)
+    args = parser.parse_args()
+    if len(args.source_commit) != 40 or len(args.source_digest) != 64:
+        parser.error("source commit and digest must be full SHA values")
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    roots = {
+        "lighthost": ("104", "lighthost-0.3.0-r104-x86_64.tar.gz"),
+        "lighthost-ui": ("93", "lighthost-ui-0.3.0-r93-x86_64.tar.gz"),
+        "lighthost-spice-console": ("93", "lighthost-spice-console-0.3.0-r93-x86_64.tar.gz"),
+    }
+    for name, (release, filename) in roots.items():
+        directory = output / f"{name}-0.3.0"
+        directory.mkdir()
+        if name == "lighthost":
+            (directory / "bin").mkdir()
+            shutil.copy2(args.extracted_core / "usr/sbin/lighthost", directory / "bin/lighthost")
+            shutil.copy2(args.extracted_core / "usr/bin/lighthost-vm-pilot-policy", directory / "bin/lighthost-vm-pilot-policy")
+            (directory / "release").mkdir()
+            shutil.copy2(args.source / "release/vm-media-sources.x86_64-2410.lock.tsv", directory / "release")
+            shutil.copytree(args.extracted_core / "usr/share/lighthost/licenses", directory / "licenses")
+        elif name == "lighthost-ui":
+            shutil.copytree(args.source / "frontend/dist", directory / "frontend-dist")
+        else:
+            shutil.copytree(args.source / "spice-console", directory / "spice-console")
+        prepare(directory, args.source_commit, args.source_digest, f"0.3.0-r{release}")
+        archive(directory, output / filename)
+        print(f"{sha256(output / filename)}  {filename}")
+
+
+if __name__ == "__main__":
+    main()

@@ -8,9 +8,12 @@ PKG_NAME:=lighthost-ui
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-PKG_RELEASE:=92
-LIGHTHOST_UI_FROM_SOURCE:=1
-LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r92), lighthost-spice-console (>=0.3.0-r92)
+PKG_RELEASE:=93
+LIGHTHOST_UI_FROM_RELEASE:=1
+PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r93-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r93/
+PKG_HASH:=83bfe3faf58a3f9cd48cca1d01a2cef9b596ee69349c077b248ba01010c3bb8e
+LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r104), lighthost-spice-console (>=0.3.0-r93)
 else
 PKG_RELEASE:=90
 LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r89), lighthost-spice-console (>=0.3.0-r89)
@@ -18,7 +21,7 @@ endif
 else
 PKG_RELEASE:=87.2
 endif
-ifneq ($(LIGHTHOST_UI_FROM_SOURCE),1)
+ifneq ($(LIGHTHOST_UI_FROM_RELEASE),1)
 PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r87.2-x86_64.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r87.2/
 PKG_HASH:=0b7243702f7dc52e40e01b994702c8e4964294440cef39eb6b2ff5e110b5f692
@@ -78,6 +81,10 @@ endef
 
 define Build/Compile
 	test -f "$(PKG_BUILD_DIR)/frontend-dist/index.html"
+endef
+else ifeq ($(LIGHTHOST_UI_FROM_RELEASE),1)
+define Build/Compile
+	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
 endef
 else
 define Build/Compile

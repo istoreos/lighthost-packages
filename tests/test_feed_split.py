@@ -113,6 +113,31 @@ class FeedSplitTests(unittest.TestCase):
             self.assertNotIn("istorework-packages", makefile)
             self.assertNotIn("/latest/", makefile)
 
+    def test_istoreos25_apk_inputs_are_version_pinned(self):
+        expected = {
+            "lighthost/Makefile": (
+                "lighthost-v0.3.0-r104",
+                "lighthost-$(PKG_VERSION)-r104-x86_64.tar.gz",
+                "d7ded78a3b4016c7da1c6ae3cd774a5e9cc9ad8a26b01e77793d50c620ce3c78",
+            ),
+            "lighthost-ui/Makefile": (
+                "lighthost-ui-v0.3.0-r93",
+                "lighthost-ui-$(PKG_VERSION)-r93-x86_64.tar.gz",
+                "83bfe3faf58a3f9cd48cca1d01a2cef9b596ee69349c077b248ba01010c3bb8e",
+            ),
+            "lighthost-spice-console/Makefile": (
+                "lighthost-spice-console-v0.3.0-r93",
+                "lighthost-spice-console-$(PKG_VERSION)-r93-x86_64.tar.gz",
+                "22ab55618633d1236fb32761d6925f7f92c616e0e89d8e965bc65d3927cc1618",
+            ),
+        }
+        for path, (tag, source, digest) in expected.items():
+            makefile = text(path)
+            self.assertIn(f"releases/download/{tag}/", makefile)
+            self.assertIn(f"PKG_SOURCE:={source}", makefile)
+            self.assertIn(f"PKG_HASH:={digest}", makefile)
+            self.assertIn("sha256sum -c PAYLOAD.SHA256", makefile)
+
 
 if __name__ == "__main__":
     unittest.main()

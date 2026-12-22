@@ -8,9 +8,12 @@ PKG_NAME:=lighthost-spice-console
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-PKG_RELEASE:=92
-LIGHTHOST_CONSOLE_FROM_SOURCE:=1
-LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r92
+PKG_RELEASE:=93
+LIGHTHOST_CONSOLE_FROM_RELEASE:=1
+PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r93-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r93/
+PKG_HASH:=22ab55618633d1236fb32761d6925f7f92c616e0e89d8e965bc65d3927cc1618
+LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r104
 else
 PKG_RELEASE:=89
 LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r89
@@ -18,7 +21,7 @@ endif
 else
 PKG_RELEASE:=87
 endif
-ifneq ($(LIGHTHOST_CONSOLE_FROM_SOURCE),1)
+ifneq ($(LIGHTHOST_CONSOLE_FROM_RELEASE),1)
 PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r87-x86_64.tar.gz
 PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r87/
 PKG_HASH:=d1196189dc0bc46eaa25677ee93d99aacc302c953ceda7f39def3a03e2c0f6db
@@ -26,7 +29,7 @@ endif
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 PKG_MAINTAINER:=LinkEase <support@linkease.com>
 PKG_LICENSE:=GPL-3.0-or-later LGPL-3.0-or-later
-PKG_LICENSE_FILES:=$(if $(LIGHTHOST_CONSOLE_FROM_SOURCE),spice-console/)LICENSE $(if $(LIGHTHOST_CONSOLE_FROM_SOURCE),spice-console/)vendor/spice/COPYING $(if $(LIGHTHOST_CONSOLE_FROM_SOURCE),spice-console/)vendor/spice/COPYING.LESSER
+PKG_LICENSE_FILES:=$(if $(or $(LIGHTHOST_CONSOLE_FROM_SOURCE),$(LIGHTHOST_CONSOLE_FROM_RELEASE)),spice-console/)LICENSE $(if $(or $(LIGHTHOST_CONSOLE_FROM_SOURCE),$(LIGHTHOST_CONSOLE_FROM_RELEASE)),spice-console/)vendor/spice/COPYING $(if $(or $(LIGHTHOST_CONSOLE_FROM_SOURCE),$(LIGHTHOST_CONSOLE_FROM_RELEASE)),spice-console/)vendor/spice/COPYING.LESSER
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -58,6 +61,10 @@ endef
 
 define Build/Compile
 	test -f "$(PKG_BUILD_DIR)/spice-console/index.html"
+endef
+else ifeq ($(LIGHTHOST_CONSOLE_FROM_RELEASE),1)
+define Build/Compile
+	cd $(PKG_BUILD_DIR) && sha256sum -c PAYLOAD.SHA256
 endef
 else
 define Build/Compile

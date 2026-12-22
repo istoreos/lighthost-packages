@@ -31,7 +31,9 @@ acceptance gates.
 
 The feed also supplies `libaio`, `usbredir`, and `lighthost-qemu-firmware` for
 the QEMU build/runtime. The `incus` APK explicitly requires matching agent and
-minimum versions of the above runtime outputs. The `lighthost` APK requires
+minimum versions of the above runtime outputs. The x86_64 product packages
+use the pinned public `lighthost` r104, UI r93, and Console r93 inputs. The
+`lighthost` APK requires
 Incus 7.0.2-r4 or newer. Keep the base system's `libsqlite3-0` provider and
 other standard libraries from its pinned feeds.
 
@@ -86,6 +88,8 @@ that image. Build and install the runtime APKs later using this feed. See
 The tested APK build used the iStoreOS 25.12.6 x86_64 SDK on
 `abc@192.168.9.19:7022`; its release bundle is
 `/builders/projects/lighthost/releases/istoreos25-incus7-r4-lighthost-r103-20261222-01/`.
+The updated product input and its r104/r93 APK build are recorded in
+[the product release record](ISTOREOS25-LIGHTHOST-R104-RELEASE.md).
 Run the feed verifier above after every feed update. Then confirm that a fresh
 download directory can resolve the Incus source:
 
