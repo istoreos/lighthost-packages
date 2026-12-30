@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import tarfile
 from pathlib import Path
@@ -17,6 +18,12 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def release_number(value: str) -> str:
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
+        raise argparse.ArgumentTypeError("release must be a numeric package revision")
+    return value
 
 
 def archive(directory: Path, output: Path) -> None:
@@ -65,17 +72,25 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--source-digest", required=True)
+    parser.add_argument("--core-release", type=release_number, default="104")
+    parser.add_argument("--ui-release", type=release_number, default="93")
+    parser.add_argument("--console-release", type=release_number, default="93")
+    parser.add_argument("--component", action="append", choices=("lighthost", "lighthost-ui", "lighthost-spice-console"))
     args = parser.parse_args()
     if len(args.source_commit) != 40 or len(args.source_digest) != 64:
         parser.error("source commit and digest must be full SHA values")
+    if len(set(args.component or [])) != len(args.component or []):
+        parser.error("component may be selected only once")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     roots = {
-        "lighthost": ("104", "lighthost-0.3.0-r104-x86_64.tar.gz"),
-        "lighthost-ui": ("93", "lighthost-ui-0.3.0-r93-x86_64.tar.gz"),
-        "lighthost-spice-console": ("93", "lighthost-spice-console-0.3.0-r93-x86_64.tar.gz"),
+        "lighthost": args.core_release,
+        "lighthost-ui": args.ui_release,
+        "lighthost-spice-console": args.console_release,
     }
-    for name, (release, filename) in roots.items():
+    for name in args.component or roots:
+        release = roots[name]
+        filename = f"{name}-0.3.0-r{release}-x86_64.tar.gz"
         directory = output / f"{name}-0.3.0"
         directory.mkdir()
         if name == "lighthost":

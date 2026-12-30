@@ -8,12 +8,15 @@ PKG_NAME:=lighthost-spice-console
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-PKG_RELEASE:=93
-LIGHTHOST_CONSOLE_FROM_RELEASE:=1
-PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r93-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r93/
-PKG_HASH:=22ab55618633d1236fb32761d6925f7f92c616e0e89d8e965bc65d3927cc1618
-LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r104
+LIGHTHOST_CONSOLE_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
+PKG_RELEASE:=133
+LIGHTHOST_CONSOLE_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_CONSOLE_FROM_SOURCE)),,1)
+ifneq ($(LIGHTHOST_CONSOLE_FROM_SOURCE),1)
+PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r133-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r133/
+PKG_HASH:=36e21ef32888871695bd440fe3c36d25fecbc0a95d6b8454590a480aa30f541b
+endif
+LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r133
 else
 PKG_RELEASE:=89
 LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r89
@@ -76,6 +79,8 @@ endif
 define Package/lighthost-spice-console/install
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/www/spice-console
 	$(CP) $(PKG_BUILD_DIR)/spice-console/. $(1)/usr/share/lighthost/www/spice-console/
+	find $(1)/usr/share/lighthost/www/spice-console -type d -exec chmod 0755 {} +
+	find $(1)/usr/share/lighthost/www/spice-console -type f -exec chmod 0644 {} +
 	find $(1) -type d -exec chmod g-s {} +
 endef
 

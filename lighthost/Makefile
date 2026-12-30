@@ -8,13 +8,16 @@ PKG_NAME:=lighthost
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-LIGHTHOST_PKG_RELEASE?=104
+LIGHTHOST_CORE_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
+LIGHTHOST_PKG_RELEASE?=133
 LIGHTHOST_INCUS_DEPENDS:=+incus
 LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r4)
-LIGHTHOST_X86_FROM_RELEASE:=1
-PKG_SOURCE:=lighthost-$(PKG_VERSION)-r104-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r104/
-PKG_HASH:=d7ded78a3b4016c7da1c6ae3cd774a5e9cc9ad8a26b01e77793d50c620ce3c78
+LIGHTHOST_X86_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_CORE_FROM_SOURCE)),,1)
+ifneq ($(LIGHTHOST_CORE_FROM_SOURCE),1)
+PKG_SOURCE:=lighthost-$(PKG_VERSION)-r133-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r133/
+PKG_HASH:=9800ece7ea32ff986e67504acd071e30cc7253b0f342b5353e61d7bd78bb9cde
+endif
 else
 LIGHTHOST_PKG_RELEASE?=89
 endif
@@ -116,8 +119,9 @@ define Build/Prepare
 	test "$(LIGHTHOST_GOARCH)" != unsupported
 	test -f "$(LIGHTHOST_SOURCE_ROOT)/backend/go.mod"
 	test -d "$(LIGHTHOST_SOURCE_ROOT)/backend/vendor"
-	$(INSTALL_DIR) $(PKG_BUILD_DIR)/backend
+	$(INSTALL_DIR) $(PKG_BUILD_DIR)/backend $(PKG_BUILD_DIR)/release
 	$(CP) $(LIGHTHOST_SOURCE_ROOT)/backend/. $(PKG_BUILD_DIR)/backend/
+	$(if $(filter x86_64,$(ARCH)),$(CP) $(LIGHTHOST_SOURCE_ROOT)/release/vm-media-sources.x86_64-2410.lock.tsv $(PKG_BUILD_DIR)/release/)
 	python3 "$(LIGHTHOST_SOURCE_ROOT)/scripts/release/go-dependency-notices.py" \
 		--vendor "$(PKG_BUILD_DIR)/backend/vendor" --output "$(PKG_BUILD_DIR)/go-dependency-notices"
 endef
@@ -171,6 +175,7 @@ define Package/lighthost/install
 	$(if $(CONFIG_USE_APK),patch -d $(1)/etc/init.d -p1 < ./files/lighthost-apk-init.patch && rm -f $(1)/etc/init.d/lighthost.orig)
 	$(if $(filter y-x86_64,$(CONFIG_USE_APK)-$(ARCH)),$(INSTALL_BIN) ./files/lighthost-incus-apk.init $(1)/etc/init.d/lighthost-incus)
 	$(INSTALL_BIN) ./files/lighthost-ready $(1)/usr/bin/lighthost-ready
+	$(if $(filter y,$(CONFIG_USE_APK)),$(INSTALL_BIN) ./files/lighthost-runtime-prepare $(1)/usr/sbin/lighthost-runtime-prepare)
 	$(INSTALL_BIN) ./files/lighthost-diagnostics $(1)/usr/sbin/lighthost-diagnostics
 	$(INSTALL_BIN) ./files/lighthost-purge $(1)/usr/sbin/lighthost-purge
 	$(INSTALL_BIN) ./files/lighthost-repository-resolve $(1)/usr/sbin/lighthost-repository-resolve
@@ -179,10 +184,11 @@ define Package/lighthost/install
 	chmod 0750 $(1)/etc/lighthost/usb
 	$(INSTALL_CONF) ./files/usb-allowlist.json $(1)/etc/lighthost/usb/allowlist.json
 	$(INSTALL_DATA) ./files/lighthost-ubus-acl.json $(1)/usr/share/acl.d/lighthost.json
+	$(if $(filter y-x86_64,$(CONFIG_USE_APK)-$(ARCH)),$(INSTALL_DATA) ./files/release-apk.env $(1)/usr/share/lighthost/release-apk.env)
 	$(if $(CONFIG_USE_APK),$(if $(filter aarch64,$(ARCH)),$(INSTALL_DATA) ./files/images.aarch64-2512.lock.tsv $(1)/usr/share/lighthost/images.aarch64-2512.lock.tsv,$(INSTALL_DATA) ./files/images.x86_64-2512.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2512.lock.tsv),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/images.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/images.x86_64-2410.lock.tsv)
 	$(if $(CONFIG_USE_APK),$(if $(filter x86_64,$(ARCH)),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv,),$(INSTALL_DATA) $(PKG_BUILD_DIR)/release/vm-media-sources.x86_64-2410.lock.tsv $(1)/usr/share/lighthost/vm-media-sources.x86_64-2410.lock.tsv)
 	$(INSTALL_DIR) $(1)/usr/share/lighthost/licenses
-	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/$(if $(filter x86_64,$(ARCH)),licenses,go-dependency-notices)/* $(1)/usr/share/lighthost/licenses/,)
+	$(if $(CONFIG_USE_APK),$(INSTALL_DATA) $(PKG_BUILD_DIR)/$(if $(filter 1,$(LIGHTHOST_CORE_FROM_SOURCE)),go-dependency-notices,$(if $(filter x86_64,$(ARCH)),licenses,go-dependency-notices))/* $(1)/usr/share/lighthost/licenses/,)
 	$(if $(CONFIG_USE_APK),,$(CP) $(PKG_BUILD_DIR)/licenses/. $(1)/usr/share/lighthost/licenses/)
 	printf '%s\n' '$(PKG_VERSION)-r$(PKG_RELEASE)' > $(1)/usr/share/lighthost/release
 	find $(1) -type d -exec chmod g-s {} +

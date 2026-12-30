@@ -8,12 +8,15 @@ PKG_NAME:=lighthost-ui
 PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
-PKG_RELEASE:=93
-LIGHTHOST_UI_FROM_RELEASE:=1
-PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r93-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r93/
-PKG_HASH:=83bfe3faf58a3f9cd48cca1d01a2cef9b596ee69349c077b248ba01010c3bb8e
-LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r104), lighthost-spice-console (>=0.3.0-r93)
+LIGHTHOST_UI_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
+PKG_RELEASE:=133
+LIGHTHOST_UI_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_UI_FROM_SOURCE)),,1)
+ifneq ($(LIGHTHOST_UI_FROM_SOURCE),1)
+PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r133-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r133/
+PKG_HASH:=6dd7960e6e7f0a94449004fb676d20735f7274276c6d3a2b5f4090b90fabef2c
+endif
+LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r133), lighthost-spice-console (>=0.3.0-r133)
 else
 PKG_RELEASE:=90
 LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r89), lighthost-spice-console (>=0.3.0-r89)
@@ -98,6 +101,8 @@ define Package/lighthost-ui/install
 		$(1)/usr/share/linkeasefull/desktop-apps.d
 	$(if $(CONFIG_USE_APK),$(INSTALL_DIR) $(1)/usr/share/linkease/apps.d)
 	$(CP) $(PKG_BUILD_DIR)/frontend-dist/. $(1)/usr/share/lighthost/www/
+	find $(1)/usr/share/lighthost/www -type d -exec chmod 0755 {} +
+	find $(1)/usr/share/lighthost/www -type f -exec chmod 0644 {} +
 	$(INSTALL_DATA) ./files/logo.svg $(1)/usr/share/lighthost/www/logo.svg
 	$(INSTALL_DATA) ./files/lighthost-plugin.json $(1)/usr/share/lighthost/lighthost-plugin.json
 	ln -sf /usr/share/lighthost/lighthost-plugin.json \

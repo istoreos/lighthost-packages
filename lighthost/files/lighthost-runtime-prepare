@@ -1,0 +1,68 @@
+#!/bin/sh
+# Prepare the APK runtime layout on a verified management volume. The caller
+# must still prove the Quickstart volume identity before and after this step.
+set -eu
+
+target="${1:-}"
+expected_uuid="${2:-}"
+expected_device="${3:-}"
+case "$target" in /mnt/*/lighthost) ;; *) echo 'invalid management path' >&2; exit 2 ;; esac
+mount_root="${target%/lighthost}"
+segment="${mount_root#/mnt/}"
+case "$segment" in ''|.|..|*/*|*[!A-Za-z0-9_.-]*) echo 'invalid mount name' >&2; exit 2 ;; esac
+[ ! -L "$mount_root" ] && [ "$(readlink -f "$mount_root")" = "$mount_root" ] && mountpoint -q "$mount_root" || { echo 'management volume is not mounted' >&2; exit 2; }
+[ "$(findmnt -n -o FSTYPE --mountpoint "$mount_root")" = ext4 ] || { echo 'management volume must be ext4' >&2; exit 2; }
+device="$(findmnt -n -o MAJ:MIN --mountpoint "$mount_root" | awk '{print $1}')"
+case "$device" in ''|0:*|7:*|*[!0-9:]*) echo 'unsafe management device' >&2; exit 2 ;; esac
+[ "$device" = "$expected_device" ] || { echo 'management device changed' >&2; exit 2; }
+case "$expected_uuid" in ''|*[!A-Za-z0-9-]*) echo 'invalid filesystem identity' >&2; exit 2 ;; esac
+uevent="/sys/dev/block/$device/uevent"
+[ -r "$uevent" ] || { echo 'management device identity unavailable' >&2; exit 2; }
+device_name="$(sed -n 's/^DEVNAME=//p' "$uevent")"
+case "$device_name" in ''|*/*|*[!A-Za-z0-9_.-]*) echo 'unsafe block device name' >&2; exit 2 ;; esac
+[ "$(blkid -s UUID -o value "/dev/$device_name")" = "$expected_uuid" ] || { echo 'management filesystem UUID changed' >&2; exit 2; }
+[ -x /usr/bin/incus ] && [ -x /usr/sbin/incusd ] && [ -x /usr/bin/lxcfs ] && [ -x /etc/init.d/lighthost ] && [ -x /etc/init.d/lighthost-incus ] || { echo 'LightHost and Incus APKs are incomplete' >&2; exit 2; }
+
+env_file=/etc/lighthost/runtime.env
+if [ -e "$env_file" ] || [ -L "$env_file" ]; then
+ [ ! -L "$env_file" ] && [ "$(stat -c %u "$env_file")" = 0 ] || { echo 'runtime configuration is untrusted' >&2; exit 2; }
+ grep -qx "LIGHTHOST_CURRENT_LINK=$target/current" "$env_file" &&
+ grep -qx "LIGHTHOST_STATE_DIR=$target/state" "$env_file" &&
+ grep -qx 'LIGHTHOST_RUNTIME_LAYOUT=apk' "$env_file" &&
+ [ ! -L "$target/state" ] && [ -d "$target/state" ] && [ "$(stat -c %u "$target/state")" = 0 ] && [ -d "$target/current" ] || { echo 'existing runtime belongs to a different or incomplete target' >&2; exit 2; }
+ exit 0
+fi
+
+release=incus7-apk-v1
+if [ -e "$target" ] || [ -L "$target" ]; then
+ [ ! -L "$target" ] && [ -d "$target" ] && [ "$(stat -c %u "$target")" = 0 ] || { echo 'management path is untrusted' >&2; exit 2; }
+ if [ -e "$target/.lighthost-apk-bootstrap" ]; then
+  [ "$(readlink "$target/current")" = "releases/$release/rootfs" ] &&
+  [ -L "$target/releases/$release/rootfs/usr" ] &&
+  [ "$(readlink "$target/releases/$release/rootfs/usr")" = /usr ] &&
+  [ ! -L "$target/state" ] && [ -d "$target/state" ] && [ "$(stat -c %u "$target/state")" = 0 ] || { echo 'interrupted runtime layout differs' >&2; exit 2; }
+ else
+  [ -z "$(ls -A "$target")" ] || { echo 'management path already contains data' >&2; exit 2; }
+  rmdir "$target"
+ fi
+fi
+if [ ! -e "$target" ]; then
+ stage="$(mktemp -d "$mount_root/.lighthost-apk-stage.XXXXXX")"
+ trap 'rm -rf "$stage"' EXIT HUP INT TERM
+ chmod 0755 "$stage"
+ mkdir -p "$stage/releases/$release/rootfs" "$stage/state"
+ chmod 0711 "$stage/state"
+ ln -s /usr "$stage/releases/$release/rootfs/usr"
+ ln -s "releases/$release/rootfs" "$stage/current"
+ : > "$stage/.lighthost-apk-bootstrap"
+ mv "$stage" "$target"
+ trap - EXIT HUP INT TERM
+fi
+mkdir -p /etc/lighthost
+umask 077
+temporary="$(mktemp /etc/lighthost/.runtime.env.XXXXXX)"
+trap 'rm -f "$temporary"' EXIT HUP INT TERM
+printf '%s\n' '# Managed by LightHost.' "LIGHTHOST_CURRENT_LINK=$target/current" "LIGHTHOST_STATE_DIR=$target/state" 'LIGHTHOST_RUNTIME_LAYOUT=apk' > "$temporary"
+ln "$temporary" "$env_file" || { echo 'runtime configuration changed' >&2; exit 2; }
+rm -f "$temporary"
+trap - EXIT HUP INT TERM
