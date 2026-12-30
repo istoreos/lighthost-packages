@@ -116,19 +116,19 @@ class FeedSplitTests(unittest.TestCase):
     def test_istoreos25_apk_inputs_are_version_pinned(self):
         expected = {
             "lighthost/Makefile": (
-                "lighthost-v0.3.0-r133",
-                "lighthost-$(PKG_VERSION)-r133-x86_64.tar.gz",
-                "9800ece7ea32ff986e67504acd071e30cc7253b0f342b5353e61d7bd78bb9cde",
+                "lighthost-v0.3.0-r134",
+                "lighthost-$(PKG_VERSION)-r134-x86_64.tar.gz",
+                "cb142dff7856902fc2b22d407d4ffe607ca2ddd5d000d29b6c1d15cbf4425382",
             ),
             "lighthost-ui/Makefile": (
-                "lighthost-ui-v0.3.0-r133",
-                "lighthost-ui-$(PKG_VERSION)-r133-x86_64.tar.gz",
-                "6dd7960e6e7f0a94449004fb676d20735f7274276c6d3a2b5f4090b90fabef2c",
+                "lighthost-ui-v0.3.0-r134",
+                "lighthost-ui-$(PKG_VERSION)-r134-x86_64.tar.gz",
+                "46d6b86d32868ceb1ff689b6e74e12d3c04c164f0981e03cae8e5e9f2643672e",
             ),
             "lighthost-spice-console/Makefile": (
-                "lighthost-spice-console-v0.3.0-r133",
-                "lighthost-spice-console-$(PKG_VERSION)-r133-x86_64.tar.gz",
-                "36e21ef32888871695bd440fe3c36d25fecbc0a95d6b8454590a480aa30f541b",
+                "lighthost-spice-console-v0.3.0-r134",
+                "lighthost-spice-console-$(PKG_VERSION)-r134-x86_64.tar.gz",
+                "ac226ba22ae5f3f0004a99f10d0e03a0be122a5f4bb8cbb87ca9da45d5581d70",
             ),
         }
         for path, (tag, source, digest) in expected.items():

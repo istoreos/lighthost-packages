@@ -71,14 +71,27 @@ def main() -> None:
     parser.add_argument("--extracted-core", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
-    parser.add_argument("--source-digest", required=True)
+    parser.add_argument("--source-digest")
+    parser.add_argument("--source-archive", type=Path)
     parser.add_argument("--core-release", type=release_number, default="104")
     parser.add_argument("--ui-release", type=release_number, default="93")
     parser.add_argument("--console-release", type=release_number, default="93")
     parser.add_argument("--component", action="append", choices=("lighthost", "lighthost-ui", "lighthost-spice-console"))
     args = parser.parse_args()
-    if len(args.source_commit) != 40 or len(args.source_digest) != 64:
-        parser.error("source commit and digest must be full SHA values")
+    if not re.fullmatch(r"[0-9a-f]{40}", args.source_commit):
+        parser.error("source commit must be a full SHA value")
+    if args.source_archive:
+        if not args.source_archive.is_file():
+            parser.error("source archive is missing")
+        with tarfile.open(args.source_archive, "r:") as committed:
+            if committed.pax_headers.get("comment") != args.source_commit:
+                parser.error("source archive does not belong to source commit")
+        actual_digest = sha256(args.source_archive)
+        if args.source_digest and args.source_digest != actual_digest:
+            parser.error("source archive digest differs from supplied digest")
+        args.source_digest = actual_digest
+    elif not args.source_digest or not re.fullmatch(r"[0-9a-f]{64}", args.source_digest):
+        parser.error("source digest must be a full SHA value")
     if len(set(args.component or [])) != len(args.component or []):
         parser.error("component may be selected only once")
     output = args.output.resolve()

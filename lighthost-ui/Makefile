@@ -9,14 +9,14 @@ PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
 LIGHTHOST_UI_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
-PKG_RELEASE:=133
+PKG_RELEASE:=134
 LIGHTHOST_UI_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_UI_FROM_SOURCE)),,1)
 ifneq ($(LIGHTHOST_UI_FROM_SOURCE),1)
-PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r133-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r133/
-PKG_HASH:=6dd7960e6e7f0a94449004fb676d20735f7274276c6d3a2b5f4090b90fabef2c
+PKG_SOURCE:=lighthost-ui-$(PKG_VERSION)-r134-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-ui-v0.3.0-r134/
+PKG_HASH:=46d6b86d32868ceb1ff689b6e74e12d3c04c164f0981e03cae8e5e9f2643672e
 endif
-LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r133), lighthost-spice-console (>=0.3.0-r133)
+LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r134), lighthost-spice-console (>=0.3.0-r134)
 else
 PKG_RELEASE:=90
 LIGHTHOST_UI_EXTRA_DEPENDS:=lighthost (>=0.3.0-r89), lighthost-spice-console (>=0.3.0-r89)

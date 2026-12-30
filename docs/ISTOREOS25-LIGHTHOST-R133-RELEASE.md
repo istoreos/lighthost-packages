@@ -1,5 +1,7 @@
 # iStoreOS 25 LightHost 0.3.0-r133 component release
 
+**Superseded for new builds.** The `BUILD-INFO.json` source digest was calculated from the commit immediately before the final test-only source commit, so it cannot be reproduced by archiving the manifest's source commit. The product code is unchanged, but provenance must be exact. Use r134 instead; r133 tags and assets remain available for audit and must not be replaced.
+
 Target: iStoreOS 25.12.6, x86_64, musl, APK. Source: `linkease/linkease-lighthost@32a7d8b8e8d44c64ad4311e81f0df312af93238e` on `release/lighthost-0.3.0-r133`. Feed recipes: `istoreos/lighthost-packages@6f5d42b4bc43192de31c6ac7750a30ea74de1a2c`. Core requires Incus `>=7.0.2-r4`; UI requires Core and SPICE Console `>=0.3.0-r133`.
 
 | Component | Public release | Build input SHA-256 | APK SHA-256 |

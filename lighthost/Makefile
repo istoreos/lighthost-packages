@@ -9,14 +9,14 @@ PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
 LIGHTHOST_CORE_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
-LIGHTHOST_PKG_RELEASE?=133
+LIGHTHOST_PKG_RELEASE?=134
 LIGHTHOST_INCUS_DEPENDS:=+incus
 LIGHTHOST_INCUS_EXTRA_DEPENDS:=incus (>=7.0.2-r4)
 LIGHTHOST_X86_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_CORE_FROM_SOURCE)),,1)
 ifneq ($(LIGHTHOST_CORE_FROM_SOURCE),1)
-PKG_SOURCE:=lighthost-$(PKG_VERSION)-r133-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r133/
-PKG_HASH:=9800ece7ea32ff986e67504acd071e30cc7253b0f342b5353e61d7bd78bb9cde
+PKG_SOURCE:=lighthost-$(PKG_VERSION)-r134-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-v0.3.0-r134/
+PKG_HASH:=cb142dff7856902fc2b22d407d4ffe607ca2ddd5d000d29b6c1d15cbf4425382
 endif
 else
 LIGHTHOST_PKG_RELEASE?=89

@@ -9,14 +9,14 @@ PKG_VERSION:=0.3.0
 ifeq ($(CONFIG_USE_APK),y)
 ifeq ($(LIGHTHOST_ARCH),x86_64)
 LIGHTHOST_CONSOLE_FROM_SOURCE?=$(if $(LIGHTHOST_SOURCE_ROOT),1,0)
-PKG_RELEASE:=133
+PKG_RELEASE:=134
 LIGHTHOST_CONSOLE_FROM_RELEASE:=$(if $(filter 1,$(LIGHTHOST_CONSOLE_FROM_SOURCE)),,1)
 ifneq ($(LIGHTHOST_CONSOLE_FROM_SOURCE),1)
-PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r133-x86_64.tar.gz
-PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r133/
-PKG_HASH:=36e21ef32888871695bd440fe3c36d25fecbc0a95d6b8454590a480aa30f541b
+PKG_SOURCE:=lighthost-spice-console-$(PKG_VERSION)-r134-x86_64.tar.gz
+PKG_SOURCE_URL:=https://github.com/istoreos/lighthost-packages/releases/download/lighthost-spice-console-v0.3.0-r134/
+PKG_HASH:=ac226ba22ae5f3f0004a99f10d0e03a0be122a5f4bb8cbb87ca9da45d5581d70
 endif
-LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r133
+LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r134
 else
 PKG_RELEASE:=89
 LIGHTHOST_CONSOLE_MINIMUM:=0.3.0-r89
